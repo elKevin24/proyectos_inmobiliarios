@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="30 seconds">
+
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="terrenos-saas-backend"/>
+
+    <!-- Perfiles dev, test y default: salida legible para consola local y CI -->
+    <springProfile name="dev,test,default">
+        <appender name="CONSOLE_READABLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <charset>UTF-8</charset>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [tenant=%X{tenantId:-none}] %logger{36} - %msg%n</pattern>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE_READABLE"/>
+        </root>
+    </springProfile>
+
+    <!-- Perfil prod: JSON estructurado por línea con Logback nativo (compatible con ELK / Loki) -->
+    <springProfile name="prod">
+        <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <charset>UTF-8</charset>
+                <pattern>{"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSX, UTC}","level":"%level","service":"${APP_NAME}","logger":"%replace(%replace(%logger{36}){'\\','\\\\'}){'"','\\"'}","thread":"%replace(%replace(%thread){'\\','\\\\'}){'"','\\"'}","tenantId":"%replace(%replace(%X{tenantId:-none}){'\\','\\\\'}){'"','\\"'}","message":"%replace(%replace(%replace(%replace(%replace(%msg){'\\','\\\\'}){'"','\\"'}){'\r','\\r'}){'\n','\\n'}){'\t','\\t'}","stacktrace":"%replace(%replace(%replace(%replace(%replace(%ex{full}){'\\','\\\\'}){'"','\\"'}){'\r','\\r'}){'\n','\\n'}){'\t','\\t'}"}%nopex%n</pattern>
+            </encoder>
+        </appender>
+
+        <logger name="com.inmobiliaria.terrenos" level="INFO"/>
+
+        <root level="WARN">
+            <appender-ref ref="CONSOLE_JSON"/>
+        </root>
+    </springProfile>
+
+</configuration>

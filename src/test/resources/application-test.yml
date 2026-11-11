@@ -18,6 +18,9 @@ spring:
   flyway:
     enabled: false
 
+  cache:
+    type: simple
+
   http:
     converters:
       preferred-json-mapper: jackson2

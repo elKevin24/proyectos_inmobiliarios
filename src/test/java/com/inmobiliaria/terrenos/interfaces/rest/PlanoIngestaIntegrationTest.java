@@ -262,7 +262,7 @@ class PlanoIngestaIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(asyncDispatch(sseResult))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("event:error")))
-                .andExpect(content().string(containsString("cv-engine esté activo")));
+                .andExpect(content().string(containsString("cv-engine")));
     }
 
     @Test

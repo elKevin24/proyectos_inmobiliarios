@@ -2,40 +2,47 @@
 
 ## 📋 Resumen Ejecutivo (Estado Actual)
 
-- **Versión Actual:** `1.6.0-beta` (Última actualización: `2026-11-09`)
-- **Progreso del Core MVP + Expansión:** ██████████ 95%
-- **Stack Real:** Java 25 + Spring Boot 4.1.0 + PostgreSQL 16 (Flyway V1-V11) + React 19 (Vite 7) + CV Engine (Python FastAPI + OpenCV + Tesseract OCR)
+- **Versión Actual:** `1.7.0-rc1` (Última actualización: `2026-11-11`)
+- **Progreso del Core MVP + Hardening Producción:** ██████████ 99% *(implementación completa; pendiente únicamente verificación operativa en entorno Docker/Producción)*
+- **Stack Real:** Java 25 + Spring Boot 4.1.0 + PostgreSQL 16 (Flyway `V1`–`V12`) + Redis 7 + React 19 (Vite 7 + Nginx) + CV Engine (Python FastAPI + OpenCV + Tesseract OCR)
 
-### Módulos Core Implementados (14/14 Backend + 30 Páginas Frontend)
-- ✅ **1. Autenticación y Multi-tenancy:** JWT + Refresh Token + aislamiento `tenant_id` (`TenantContext` / `TenantFilter`) + RBAC granular
-- ✅ **2. Gestión de Proyectos:** CRUD, estados, contadores automáticos y estadísticas
-- ✅ **3. Gestión de Fases:** CRUD por proyecto y métricas de avance
-- ✅ **4. Gestión de Terrenos/Lotes:** CRUD, cálculo automático `(base + ajuste) × multiplicador`, polígonos `JSONB` con índices GIN
-- ✅ **5. Clientes / CRM:** CRUD, validación RFC/CURP, estados de embudo e historial de conversión
-- ✅ **6. Cotizaciones:** Presupuestos con descuentos y control de vigencia
-- ✅ **7. Apartados:** Reservas con anticipo, vencimiento y cancelación auditada
-- ✅ **8. Ventas:** Conversión desde apartado o directa, cálculo de comisiones y formas de pago
-- ✅ **9. Planes de Pago y Amortizaciones:** Generación de tablas de amortización (Francés/Alemán/Lineal) y estados de cuenta
-- ✅ **10. Gestión de Pagos y Cobranza:** Registro, aplicación automática a cuotas, consulta por venta y eliminación lógica
-- ✅ **11. Reportes y Dashboard:** KPIs ejecutivos, 4 gráficos interactivos (`recharts`), exportación a PDF (`jspdf`) y Excel (`xlsx`)
-- ✅ **12. Gestión de Archivos:** Upload multipart, versionamiento automático (`v1, v2...`) y galería
-- ✅ **13. Plano Interactivo e Ingesta CV:** Visor Leaflet coloreado por estado + microservicio Python OpenCV/Tesseract con progreso vía **SSE**
-- ✅ **14. Auditoría y Cumplimiento:** Logs simples, logs críticos por AOP (valor anterior/nuevo) y archivado anual programado
-- ✅ **Calidad y CI/CD:** 174 tests (E2E, integración y unitarios), 25 tests de aislamiento Multi-tenant/RBAC, pipeline GitHub Actions (`ci.yml`)
+### Módulos Core y Arquitectura Implementados (14/14 Backend + 30 Páginas Frontend)
+- ✅ **Arquitectura Hexagonal y SOLID:** Puertos de entrada/salida (`application/port/in`, `application/port/out`), Strategy Pattern en amortizaciones (`AmortizacionFrancesaStrategy`, `AmortizacionLinealStrategy`, `MoraCalculator`), adaptadores desacoplados (`SpringExecutionContextAdapter`, `GeneradorPdfDocumentoAdapter`, `LocalFileStorageAdapter`), `GlobalExceptionHandler` polimórfico y guía `solid-architecture-guard`.
+- ✅ **Optimización Multi-tenant y Soft Delete (`V11`, `V12`):** Aislamiento estricto `tenant_id` (`TenantContext` / `TenantFilter`), `@SQLRestriction("deleted = false")` unificado en `TenantBaseEntity`/`BaseEntity`, migración `V11` (índices compuestos multi-tenant para alta concurrencia) y migración `V12` (`deleted_at` consistente).
+- ✅ **1. Autenticación y Multi-tenancy:** JWT + Refresh Token + RBAC granular (`CustomUserDetailsService`).
+- ✅ **2. Gestión de Proyectos:** CRUD, estados, contadores desacoplados (`ProyectoContadorService`) y estadísticas.
+- ✅ **3. Gestión de Fases:** CRUD por proyecto y métricas de avance.
+- ✅ **4. Gestión de Terrenos/Lotes:** CRUD, cálculo automático `(base + ajuste) × multiplicador`, polígonos `JSONB` con índices GIN.
+- ✅ **5. Clientes / CRM:** CRUD, validación RFC/CURP, estados de embudo e historial de conversión.
+- ✅ **6. Cotizaciones:** Presupuestos con descuentos, vinculación a cliente y control de vigencia.
+- ✅ **7. Apartados:** Reservas con anticipo, vencimiento automático (`ApartadoVencimientoScheduler`) y cancelación auditada.
+- ✅ **8. Ventas:** Conversión desde apartado o directa, cálculo de comisiones y formas de pago.
+- ✅ **9. Planes de Pago y Amortizaciones:** Tablas de amortización (Francés/Lineal), mora y estados de cuenta PDF.
+- ✅ **10. Gestión de Pagos, Pasarela y Cobranza:** Registro, aplicación automática a cuotas, pasarela MercadoPago + webhooks y eliminación lógica.
+- ✅ **11. Reportes y Dashboard:** KPIs ejecutivos, 4 gráficos interactivos (`recharts`), exportación a PDF (`jspdf`) y Excel (`xlsx`).
+- ✅ **12. Gestión de Archivos:** Upload multipart, versionamiento automático (`v1, v2...`) y galería.
+- ✅ **13. Plano Interactivo e Ingesta CV:** Visor Leaflet coloreado por estado + microservicio Python OpenCV/Tesseract con progreso vía **SSE**.
+- ✅ **14. Auditoría y Cumplimiento:** Logs simples, logs críticos por AOP (valor anterior/nuevo) y archivado anual programado (`AuditArchiveScheduler`).
+- ✅ **Fase 6 — Testing SSE y Testcontainers PostgreSQL 16:**
+  - **6.1:** Cobertura completa de `PlanoIngestaController` (`PlanoIngestaIntegrationTest` con SSE asíncrono + mock `cv-engine`, `PlanoIngestaE2ETest`, `PlanoIngestaControllerTest`).
+  - **6.2:** `PostgresTestContainerBase` (`postgres:16-alpine`, `@Testcontainers(disabledWithoutDocker = true)`) y `PostgresJsonbGinIntegrationTest` listos para CI/Docker (validan Flyway `V1`–`V12`, columnas `JSONB` e índices `GIN`).
+- ✅ **Fase 9 — Preparación para Producción (Código e Infraestructura):**
+  - **Contenedorización Frontend:** `frontend/Dockerfile` multi-stage + `frontend/nginx.conf` integrados en `docker-compose.yml`.
+  - **Observabilidad (9.1):** Spring Boot Actuator (`/actuator/{health,info,metrics,prometheus}`), Micrometer Prometheus y logging estructurado JSON en `src/main/resources/logback-spring.xml` (perfil `prod` nativo con `tenantId` en MDC y stacktrace escapado; consola legible en `dev`/`test`/`default`).
+  - **Performance y Caché (9.2):** `CacheConfig` (`RedisCacheManager` TTL 5 min con fallback `ConcurrentMapCacheManager` en `test`), servicio `redis:7-alpine` en `docker-compose.yml`, y suite de load testing `load-tests/k6-stress.js` (hasta 100 VUs concurrentes, SLO `p(95)<500ms` y error rate `<1%`).
+  - **Seguridad en Producción (9.3):** CORS dinámico (`CORS_ALLOWED_ORIGINS`), Security Headers (CSP, HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) en `SecurityConfig` y Nginx, y `RateLimitingFilter` (Token Bucket por `tenant_id`/IP).
 
 ---
 
-## 🎯 Alcance Pendiente para Cierre de Versión 1.x (Corto Plazo)
+## 🎯 Qué Queda Únicamente para Ejecución en Entorno Docker / Producción
 
-Ver detalle técnico en [`ROADMAP_PENDING.md`](./ROADMAP_PENDING.md):
+Ver detalle operativo en [`ROADMAP_PENDING.md`](./ROADMAP_PENDING.md):
 
-1. **Fase 6 — Testing con Infraestructura Real (1-2 días):**
-   - **6.1:** Tests de integración para `PlanoIngestaController` (flujo asíncrono SSE + mock/contenedor `cv-engine`).
-   - **6.2:** Migración de suite de integración de H2 a `testcontainers-postgresql` para validar consultas `JSONB` e índices `GIN`.
-2. **Fase 9 — Preparación para Producción (5-7 días):**
-   - Contenedor `frontend` en `docker-compose.yml`.
-   - Observabilidad con Spring Boot Actuator + Micrometer/Prometheus + logs JSON.
-   - Caché con Redis para reportes y Rate Limiting por IP/`tenant_id`.
+1. **Validación en Infraestructura Real (Docker / CI):**
+   - Ejecutar la suite de integración contra **PostgreSQL 16 real (Testcontainers)** para validar queries nativas `JSONB`, índices `GIN` y migraciones Flyway `V1`–`V12` en BD real.
+   - Ejecutar `k6 run load-tests/k6-stress.js` contra `docker compose up` y ajustar tuning de HikariCP / índices con `EXPLAIN ANALYZE` según métricas reales.
+   - Validar flujo end-to-end contra el contenedor `cv-engine` (OpenCV + Tesseract), conexión efectiva a `redis:7-alpine`, scraping Prometheus y agregación de logs JSON (`SPRING_PROFILES_ACTIVE=prod`) en ELK/Loki.
+   - Proveer secretos y variables productivas (`JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, credenciales SMTP/MercadoPago, TLS).
 
 ---
 
@@ -49,7 +56,7 @@ Funcionalidades fuera del alcance del MVP actual, planificadas para la comercial
 | A.1 | Notificaciones por email | Confirmación de venta, recordatorio de pago, vencimiento de apartado (SMTP/SendGrid) | 1 semana |
 | A.2 | Panel UI de Usuarios/Roles | Administración visual de empleados, roles y permisos dentro del tenant | 1 semana |
 | A.3 | Mapa General Multi-Proyecto | Vista global en Leaflet con marcadores de todos los desarrollos de la inmobiliaria | 3 días |
-| A.4 | Cron de Apartados Vencidos | Scheduler que libere automáticamente lotes con apartados expirados | 1 día |
+| A.4 | Cron de Apartados Vencidos | Hardening y monitoreo operativo de `ApartadoVencimientoScheduler` en producción | 1 día |
 
 ### Evolución B — Escalabilidad Comercial SaaS
 | # | Tarea | Detalle | Esfuerzo |
@@ -69,6 +76,6 @@ Funcionalidades fuera del alcance del MVP actual, planificadas para la comercial
 ---
 
 ## Notas Arquitectónicas Clave
-- **Multi-tenancy:** Validar siempre `tenant_id` mediante `TenantContext.getCurrentTenant()` en todos los servicios y repositorios.
-- **Soft Delete:** Nunca eliminar físicamente; usar siempre `deleted = true` (`@SQLRestriction("deleted = false")`).
-- **Inmutabilidad de Migraciones:** No modificar `V1` a `V11`; cualquier cambio de esquema requiere una nueva migración `V12+`.
+- **Multi-tenancy:** Validar siempre `tenant_id` mediante `TenantContext.getTenantId()` / `ExecutionContextPort` en todos los servicios y repositorios.
+- **Soft Delete:** Nunca eliminar físicamente; usar siempre `deleted = true` (`@SQLRestriction("deleted = false")`) y `deleted_at`.
+- **Inmutabilidad de Migraciones:** No modificar `V1` a `V12`; cualquier cambio de esquema requiere una nueva migración `V13+`.

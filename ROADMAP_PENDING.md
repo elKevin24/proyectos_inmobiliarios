@@ -1,84 +1,66 @@
-# Roadmap Pendiente - Siguientes Fases
+# Roadmap Pendiente - Siguientes Fases y Verificación Operativa
 
 ## Resumen
 
-**Fecha:** 2026-11-09
-**Estado:** Fases 5, 7 y 8 completadas — Backend + Frontend sincronizados
-**Versión actual:** 1.6.0-beta
-**Tests backend:** 174 tests (Unitarios + Controllers + E2E), 0 failures
-**Frontend:** 30 páginas (`PagosList` y `PlanPagoForm` incluidos), build limpio
+**Fecha:** 2026-11-11
+**Estado:** Core MVP, Arquitectura SOLID Hexagonal, Fase 6.1 y artefactos de Fase 9 completados en código
+**Versión actual:** `1.7.0-rc1`
+**Alcance pendiente:** Únicamente validación de infraestructura en **entorno Docker/Producción** y backlog **Post-MVP**
 
 ---
 
-## ✅ COMPLETADO Recientemente
+## ✅ COMPLETADO en Repositorio
 
-### Fase 5 - Bugs Críticos Frontend (Completada)
-- Creado `ProyectoDetail.jsx` y corregidas rutas en `App.jsx` (`ventas/:ventaId/pagos/nuevo`).
-- Sincronizados servicios (`pagoService`, `planPagoService`, `ventaService`, `terrenoService`, `proyectoService`, `archivoService`).
-- Eliminados imports muertos en `FasesList.jsx`, `FaseForm.jsx` y `Layout.jsx`.
+### Refactoring SOLID Hexagonal y Optimización Multi-tenant (`V11`, `V12`)
+- **Arquitectura Hexagonal:** Segregación de casos de uso (`application/port/in/*`) y puertos de salida (`ExecutionContextPort`, `FileStoragePort`, `GeneradorPdfDocumentoPort`, `PaymentGatewayPort`).
+- **Patrones de Dominio:** `AmortizacionCalculatorStrategy` (`AmortizacionFrancesaStrategy`, `AmortizacionLinealStrategy`), `MoraCalculator`, `ProyectoContadorService` y manejo polimórfico en `GlobalExceptionHandler`.
+- **Multi-tenancy y Soft Delete:** Índices compuestos de alto rendimiento en `V11__add_multitenant_composite_indexes.sql`, columna `deleted_at` consistente en `V12__add_deleted_at_to_entities.sql` y `@SQLRestriction("deleted = false")` en entidades base.
+- **Gobernanza:** Skill [`solid-architecture-guard`](.agents/skills/solid-architecture-guard/SKILL.md) integrado.
 
-### Fase 7 - Frontend Avanzado (Completada)
-- **Gráficos en Dashboard:** Integrado `recharts` con 4 gráficos interactivos (ventas mensuales, distribución general, estados de lotes por proyecto, ticket promedio).
-- **Notificaciones Toast:** Estandarizado `react-hot-toast`.
-- **Paginación y UX:** Implementada paginación client-side, spinners de carga, modo oscuro (Dark Mode) y menú móvil off-canvas.
+### Fase 6 — Testing SSE y Preparación Testcontainers
+- **6.1 PlanoIngestaController + SSE (✅ Implementado):**
+  - `PlanoIngestaIntegrationTest` (flujo asíncrono `POST /analizar` -> `SseEmitter` `GET /estado/{tareaId}` -> `POST /confirmar` con mock de `RestTemplate` hacia `cv-engine` y aislamiento multi-tenant).
+  - Cobertura complementaria en `PlanoIngestaControllerTest` y `PlanoIngestaE2ETest`.
+- **6.2 Testcontainers PostgreSQL 16 (✅ Listo para CI/Docker):**
+  - `PostgresTestContainerBase` (`postgres:16-alpine`, `@Testcontainers(disabledWithoutDocker = true)`) habilita Flyway `V1`–`V12` y `hibernate.ddl-auto=validate` sobre PostgreSQL real.
+  - `PostgresJsonbGinIntegrationTest` (`@Tag("postgres")`) valida migraciones `V1`–`V12`, columnas `JSONB` (`coordenadas_plano`, `poligono`, `caracteristicas`), índices `GIN` y operadores nativos (`@>`, `->>`).
+  - *Nota operativa:* se omite automáticamente cuando no hay daemon Docker local; se ejecuta en CI/Docker (`.github/workflows/backend-ci.yml`).
 
-### Fase 8 - Backend Gaps y Excepciones de Dominio (Completada)
-- **Pagos REST y UI:** Implementados `GET /api/v1/pagos`, `GET /api/v1/pagos/{id}`, `GET /api/v1/pagos/venta/{ventaId}` y `DELETE /api/v1/pagos/{id}` en `PagoController.java` + `pagoService.js` + vista `PagosList.jsx`.
-- **Planes de Pago:** Conectado `GET /api/v1/planes-pago/venta/{ventaId}` en `planPagoService.js` y creada vista `PlanPagoForm.jsx`.
-- **Auditoría Store:** Conectados `GET /auditoria/campo/{tabla}/{id}/{campo}` (`fetchHistorialCampo`) y `GET /auditoria/logins/{usuarioId}` (`fetchUltimosLogins`) en `auditoriaStore.js`.
-- **Jerarquía de Excepciones:** Creadas 13 excepciones específicas por dominio (`*Exception.java`) manejadas en `GlobalExceptionHandler.java` y cubiertas con `PagoControllerTest` y `PlanPagoControllerTest`.
-
----
-
-## ⏳ Fase 6 - Testing Docker/Testcontainers (PENDIENTE)
-
-### 6.1 PlanoIngestaController Tests
-**Cobertura pendiente:** 3 endpoints (excluidos de E2E en H2 por dependencia de infraestructura asíncrona SSE + CV Engine).
-
-| Endpoint | Descripción |
-|----------|-------------|
-| `POST /api/v1/proyectos/{id}/planos/analizar` | Inicia análisis asíncrono con CV Engine y retorna `tareaId` (HTTP 202) |
-| `GET /api/v1/proyectos/{id}/planos/estado/{tareaId}` | Canal SSE (`SseEmitter`) de progreso en tiempo real |
-| `POST /api/v1/proyectos/{id}/planos/confirmar` | Persiste lotes validados con polígonos `JSONB` |
-
-**Requiere:** Mock de `RestClient` hacia `cv-engine` o contenedor Docker con OpenCV + Tesseract.
-
-### 6.2 Integration Tests con PostgreSQL Real (`Testcontainers`)
-Reemplazar H2 por PostgreSQL 16 vía Testcontainers para:
-- Validar queries nativas `JSONB` (`coordenadas_plano`, `caracteristicas`).
-- Validar índices `GIN` y restricciones de clave foránea con `tenant_id`.
+### Fase 9 — Producción y Observabilidad (Implementado en Código)
+| Bloque | Artefacto / Implementación | Estado |
+|--------|----------------------------|--------|
+| **9.1 Actuator & Prometheus** | `spring-boot-starter-actuator` + `micrometer-registry-prometheus`, `/actuator/{health,info,metrics,prometheus}` en `application.yml` y `SecurityConfig` | ✅ Implementado |
+| **9.1 Logging JSON Estructurado** | `src/main/resources/logback-spring.xml` (`dev`/`test`/`default` legible; `prod` JSON por línea con Logback nativo, `tenantId` MDC y stacktrace escapado) | ✅ Implementado |
+| **9.2 Frontend Nginx en Docker** | `frontend/Dockerfile` multi-stage, `frontend/nginx.conf` (gzip, proxy `/api/` y `/actuator/`, headers) y servicio `frontend` en `docker-compose.yml` | ✅ Implementado |
+| **9.2 Caché Redis** | `CacheConfig` (`RedisCacheManager` TTL 5 min + fallback `ConcurrentMapCacheManager`), servicio `redis:7-alpine` en `docker-compose.yml` y config en `application.yml` | ✅ Implementado *(pendiente verificación de hit-ratio en runtime Docker)* |
+| **9.2 Load Testing k6** | Suite [`load-tests/k6-stress.js`](load-tests/k6-stress.js) (stages hasta 100 VUs, flujo login -> proyectos -> terrenos -> dashboard, thresholds `p(95)<500` y `rate<0.01`) + [`load-tests/README.md`](load-tests/README.md) | ✅ Implementado *(pendiente ejecución contra stack Docker)* |
+| **9.3 CORS Dinámico** | `app.cors.allowed-origins` (`CORS_ALLOWED_ORIGINS`) inyectado en `SecurityConfig.corsConfigurationSource()` | ✅ Implementado |
+| **9.3 Security Headers** | CSP, HSTS, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options` y `Referrer-Policy` en `SecurityConfig` y `frontend/nginx.conf` | ✅ Implementado |
+| **9.3 Rate Limiting** | `RateLimitingFilter` (Token Bucket thread-safe por `tenant_id`/IP) + `RateLimitingFilterTest` | ✅ Implementado |
 
 ---
 
-## ⏳ Fase 9 - Producción y Observabilidad (PENDIENTE)
+## 🐳 Pendiente Únicamente para Entorno Docker / Producción
 
-### 9.1 Observabilidad
-| Tarea | Descripción |
-|-------|-------------|
-| Actuator endpoints | Exponer y asegurar `/actuator/health`, `/actuator/metrics`, `/actuator/info` |
-| Prometheus metrics | Exportar métricas de negocio y JVM con Micrometer |
-| Logging estructurado | Formato JSON para agregación en ELK / Loki |
+Las siguientes actividades **no son bloqueantes de código**, sino tareas de verificación, tuning y operación que requieren daemon Docker o infraestructura de producción real:
 
-### 9.2 Performance e Infraestructura
-| Tarea | Descripción |
-|-------|-------------|
-| Frontend en Docker Compose | Agregar contenedor `frontend` (Nginx multi-stage) a `docker-compose.yml` |
-| Caché Redis | Caché para reportes frecuentes y sesiones |
-| Load testing con k6 | Prueba de estrés con 100 usuarios concurrentes |
-| Tuning HikariCP e Índices | Optimización de pool de conexiones y `EXPLAIN ANALYZE` en queries de reportes |
-
-### 9.3 Seguridad en Producción
-| Tarea | Descripción |
-|-------|-------------|
-| Rate limiting | Limitar peticiones por IP y `tenant_id` (Bucket4j / Redis) |
-| CORS estricto | Restringir orígenes permitidos por variable de entorno |
-| Security Headers | Configurar CSP, HSTS y `X-Frame-Options` en Spring Security / Nginx |
+1. **Suite Testcontainers con PostgreSQL 16 Real (Fase 6.2):**
+   - Ejecutar tests de integración contra contenedor `postgres:16-alpine` en CI/Docker para validar queries nativas `JSONB` (`coordenadas_plano`, `caracteristicas`), índices `GIN`, índices compuestos `V11` y migraciones Flyway `V1`–`V12` sin H2.
+2. **Ejecución de Load Testing (`k6`) y Tuning DB/HikariCP (Fase 9.2):**
+   - Levantar el stack completo (`docker compose up -d postgres redis backend cv-engine`) y ejecutar `k6 run load-tests/k6-stress.js` hasta 100 VUs concurrentes.
+   - Analizar métricas en `/actuator/prometheus` (`hikaricp_connections_active`, `http_server_requests_seconds`) y ejecutar `EXPLAIN ANALYZE` sobre queries de `ReporteService` / `TerrenoRepository` si algún endpoint supera `p(95) < 500ms`.
+3. **Verificación Operativa de Redis y `cv-engine`:**
+   - Confirmar conectividad del backend con `redis:7-alpine` y activar anotaciones `@Cacheable` / TTL por tenant en reportes si la prueba k6 evidencia contención.
+   - Validar flujo completo de ingesta de planos PDF/imagen contra el contenedor Python `cv-engine` (OpenCV + Tesseract) y eventos SSE reales.
+4. **Hardening de Despliegue Productivo:**
+   - Levantar con `SPRING_PROFILES_ACTIVE=prod` y verificar ingestión de logs JSON en agregador (ELK / Grafana Loki).
+   - Configurar secretos reales (`JWT_SECRET` ≥ 256 bits, `CORS_ALLOWED_ORIGINS`, `DATABASE_*`, SMTP, credenciales MercadoPago) y terminación TLS en Ingress/Nginx.
 
 ---
 
-## Resumen de Prioridad Actual
+## 🚀 Backlog Post-MVP (Fuera del Alcance 1.x)
 
-| Fase | Tipo | Items | Esfuerzo Est. |
-|------|------|-------|---------------|
-| **6** | Testing Docker/Testcontainers + SSE CV Engine | 2 | 1-2 días |
-| **9** | Producción (Observabilidad, Redis, Docker Frontend, Seguridad) | 10 | 5-7 días |
+Reservado para evolución comercial del SaaS (ver tabla completa en [`ROADMAP.md`](./ROADMAP.md)):
+- **Evolución A (Negocio):** Notificaciones email transaccionales activas en flujos de venta/pago, UI de administración de usuarios/roles por tenant, mapa global multi-proyecto.
+- **Evolución B (SaaS Comercial):** Wizard de onboarding de tenants, planes/suscripciones (Free/Pro/Enterprise), facturación recurrente, API pública/webhooks e i18n.
+- **Evolución C (IA):** Sugerencia predictiva de precios por m² y fine-tuning OCR para planos catastrales complejos.

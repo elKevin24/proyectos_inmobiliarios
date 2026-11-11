@@ -2,15 +2,15 @@ package com.inmobiliaria.terrenos.application.service;
 
 import com.inmobiliaria.terrenos.application.dto.reporte.DashboardResponse;
 import com.inmobiliaria.terrenos.application.dto.reporte.ProyectoEstadisticasResponse;
+import com.inmobiliaria.terrenos.application.port.in.ReporteUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.enums.*;
 import com.inmobiliaria.terrenos.domain.repository.*;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
-import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,30 +23,36 @@ import java.util.List;
  * Servicio de generación de reportes y estadísticas
  *
  * @author Kevin
- * @version 1.0.0
+ * @version 2.0.0
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ReporteService {
+public class ReporteService implements ReporteUseCase {
 
     private final ProyectoRepository proyectoRepository;
     private final TerrenoRepository terrenoRepository;
     private final CotizacionRepository cotizacionRepository;
     private final ApartadoRepository apartadoRepository;
     private final VentaRepository ventaRepository;
+    private final ExecutionContextPort executionContextPort;
 
     private Long getTenantId() {
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se encontró tenant_id en el contexto", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return executionContextPort.requireTenantId();
+    }
+
+    public Long resolveCacheTenantId() {
+        return executionContextPort.currentTenantId().orElse(null);
     }
 
     /**
      * Obtiene las estadísticas del dashboard principal
      */
+    @Cacheable(
+            value = "reporte_dashboard",
+            key = "'tenant:' + #root.target.resolveCacheTenantId()",
+            condition = "#root.target.resolveCacheTenantId() != null"
+    )
     @Transactional(readOnly = true)
     public DashboardResponse obtenerDashboard() {
         Long tenantId = getTenantId();
@@ -139,6 +145,11 @@ public class ReporteService {
     /**
      * Obtiene estadísticas detalladas por proyecto
      */
+    @Cacheable(
+            value = "reporte_proyectos",
+            key = "'tenant:' + #root.target.resolveCacheTenantId()",
+            condition = "#root.target.resolveCacheTenantId() != null"
+    )
     @Transactional(readOnly = true)
     public List<ProyectoEstadisticasResponse> obtenerEstadisticasPorProyecto() {
         Long tenantId = getTenantId();
@@ -211,6 +222,11 @@ public class ReporteService {
     /**
      * Obtiene estadísticas de un proyecto específico
      */
+    @Cacheable(
+            value = "reporte_proyecto_detalle",
+            key = "'tenant:' + #root.target.resolveCacheTenantId() + ':proyecto:' + #proyectoId",
+            condition = "#root.target.resolveCacheTenantId() != null"
+    )
     @Transactional(readOnly = true)
     public ProyectoEstadisticasResponse obtenerEstadisticasProyecto(Long proyectoId) {
         Long tenantId = getTenantId();
