@@ -2,7 +2,7 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.cotizacion.CotizacionResponse;
 import com.inmobiliaria.terrenos.application.dto.cotizacion.CreateCotizacionRequest;
-import com.inmobiliaria.terrenos.application.service.CotizacionService;
+import com.inmobiliaria.terrenos.application.port.in.CotizacionUseCase;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -38,7 +38,7 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class CotizacionController {
 
-    private final CotizacionService cotizacionService;
+    private final CotizacionUseCase cotizacionService;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('COTIZACION_VER', 'ADMIN')")

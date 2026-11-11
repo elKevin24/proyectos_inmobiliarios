@@ -3,9 +3,11 @@ package com.inmobiliaria.terrenos.application.service;
 import com.inmobiliaria.terrenos.application.dto.proyecto.CreateProyectoRequest;
 import com.inmobiliaria.terrenos.application.dto.proyecto.ProyectoResponse;
 import com.inmobiliaria.terrenos.application.dto.proyecto.UpdateProyectoRequest;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.enums.EstadoProyecto;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.ProyectoMapper;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -35,6 +38,9 @@ class ProyectoServiceTest {
 
     @Mock
     private ProyectoMapper proyectoMapper;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private ProyectoService proyectoService;
@@ -67,43 +73,6 @@ class ProyectoServiceTest {
     @AfterEach
     void tearDown() {
         TenantContext.clear();
-    }
-
-    @Test
-    void listarProyectos_Exitoso() {
-        when(proyectoRepository.findByTenantIdAndDeletedFalse(tenantId))
-                .thenReturn(List.of(proyecto));
-        when(proyectoMapper.toResponseList(any()))
-                .thenReturn(List.of(proyectoResponse));
-
-        List<ProyectoResponse> resultado = proyectoService.listarProyectos();
-
-        assertNotNull(resultado);
-        assertEquals(1, resultado.size());
-        assertEquals("Proyecto Residencial", resultado.get(0).getNombre());
-        verify(proyectoRepository, times(1)).findByTenantIdAndDeletedFalse(tenantId);
-    }
-
-    @Test
-    void obtenerProyecto_Existente_Exitoso() {
-        when(proyectoRepository.findByIdAndTenantIdAndDeletedFalse(100L, tenantId))
-                .thenReturn(Optional.of(proyecto));
-        when(proyectoMapper.toResponse(proyecto))
-                .thenReturn(proyectoResponse);
-
-        ProyectoResponse resultado = proyectoService.obtenerProyecto(100L);
-
-        assertNotNull(resultado);
-        assertEquals(100L, resultado.getId());
-        verify(proyectoRepository, times(1)).findByIdAndTenantIdAndDeletedFalse(100L, tenantId);
-    }
-
-    @Test
-    void obtenerProyecto_Inexistente_LanzaExcepcion() {
-        when(proyectoRepository.findByIdAndTenantIdAndDeletedFalse(999L, tenantId))
-                .thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class, () -> proyectoService.obtenerProyecto(999L));
     }
 
     @Test

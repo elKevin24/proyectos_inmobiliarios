@@ -3,7 +3,7 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 import com.inmobiliaria.terrenos.application.dto.fase.CreateFaseRequest;
 import com.inmobiliaria.terrenos.application.dto.fase.FaseResponse;
 import com.inmobiliaria.terrenos.application.dto.fase.UpdateFaseRequest;
-import com.inmobiliaria.terrenos.application.service.FaseService;
+import com.inmobiliaria.terrenos.application.port.in.FaseUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -37,7 +37,7 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class FaseController {
 
-    private final FaseService faseService;
+    private final FaseUseCase faseService;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('PROYECTO_VER', 'ADMIN')")

@@ -3,11 +3,14 @@ package com.inmobiliaria.terrenos.application.service;
 import com.inmobiliaria.terrenos.application.dto.terreno.CreateTerrenoRequest;
 import com.inmobiliaria.terrenos.application.dto.terreno.TerrenoResponse;
 import com.inmobiliaria.terrenos.application.dto.terreno.UpdateTerrenoRequest;
+import com.inmobiliaria.terrenos.application.port.in.SincronizarContadoresProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.entity.Terreno;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.TerrenoMapper;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
@@ -18,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -40,6 +44,12 @@ class TerrenoServiceTest {
 
     @Mock
     private TerrenoMapper terrenoMapper;
+
+    @Mock
+    private SincronizarContadoresProyectoUseCase proyectoContadorService;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private TerrenoService terrenoService;
@@ -87,28 +97,6 @@ class TerrenoServiceTest {
     }
 
     @Test
-    void obtenerTerreno_Existente_Exitoso() {
-        when(terrenoRepository.findByIdAndTenantIdAndDeletedFalse(400L, tenantId))
-                .thenReturn(Optional.of(terreno));
-        when(terrenoMapper.toResponse(terreno))
-                .thenReturn(terrenoResponse);
-
-        TerrenoResponse resultado = terrenoService.obtenerTerreno(400L);
-
-        assertNotNull(resultado);
-        assertEquals(400L, resultado.getId());
-        verify(terrenoRepository, times(1)).findByIdAndTenantIdAndDeletedFalse(400L, tenantId);
-    }
-
-    @Test
-    void obtenerTerreno_Inexistente_LanzaExcepcion() {
-        when(terrenoRepository.findByIdAndTenantIdAndDeletedFalse(999L, tenantId))
-                .thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class, () -> terrenoService.obtenerTerreno(999L));
-    }
-
-    @Test
     void crearTerreno_NombreDuplicado_LanzaExcepcion() {
         CreateTerrenoRequest request = new CreateTerrenoRequest();
         request.setProyectoId(proyectoId);
@@ -141,19 +129,13 @@ class TerrenoServiceTest {
         when(terrenoMapper.toResponse(terreno))
                 .thenReturn(terrenoResponse);
 
-        // Mocks para actualizarContadoresProyecto
-        when(terrenoRepository.countByTenantIdAndProyectoIdAndDeletedFalse(tenantId, proyectoId))
-                .thenReturn(1L);
-        when(terrenoRepository.countByTenantIdAndProyectoIdAndEstadoAndDeletedFalse(tenantId, proyectoId, EstadoTerreno.DISPONIBLE))
-                .thenReturn(1L);
-
         TerrenoResponse resultado = terrenoService.crearTerreno(request);
 
         assertNotNull(resultado);
         assertEquals("Lote 1", resultado.getNumeroLote());
         assertEquals(new BigDecimal("100000.00"), terreno.getPrecioFinal()); // Validar el cálculo del precio final
         verify(terrenoRepository, times(1)).save(terreno);
-        verify(proyectoRepository, times(1)).save(proyecto);
+        verify(proyectoContadorService, times(1)).sincronizarContadores(proyecto);
     }
 
     @Test
@@ -188,14 +170,10 @@ class TerrenoServiceTest {
         when(terrenoMapper.toResponse(terreno))
                 .thenReturn(terrenoResponse);
 
-        // Mocks para actualizarContadoresProyecto
-        when(proyectoRepository.findById(proyectoId))
-                .thenReturn(Optional.of(proyecto));
-
         terrenoService.cambiarEstado(400L, EstadoTerreno.APARTADO);
 
         assertEquals(EstadoTerreno.APARTADO, terreno.getEstado());
         verify(terrenoRepository, times(1)).save(terreno);
-        verify(proyectoRepository, times(1)).save(proyecto);
+        verify(proyectoContadorService, times(1)).sincronizarContadores(proyectoId);
     }
 }

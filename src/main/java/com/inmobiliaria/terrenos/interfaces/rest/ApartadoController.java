@@ -2,7 +2,7 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.apartado.ApartadoResponse;
 import com.inmobiliaria.terrenos.application.dto.apartado.CreateApartadoRequest;
-import com.inmobiliaria.terrenos.application.service.ApartadoService;
+import com.inmobiliaria.terrenos.application.port.in.ApartadoUseCase;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,7 +39,7 @@ import java.util.Map;
 @SecurityRequirement(name = "bearerAuth")
 public class ApartadoController {
 
-    private final ApartadoService apartadoService;
+    private final ApartadoUseCase apartadoService;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('APARTADO_VER', 'ADMIN')")

@@ -2,6 +2,7 @@ package com.inmobiliaria.terrenos.domain.entity;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
+import com.inmobiliaria.terrenos.shared.exception.TerrenoException;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -148,5 +149,27 @@ public class Terreno extends TenantBaseEntity {
         BigDecimal ajuste = precioAjuste != null ? precioAjuste : BigDecimal.ZERO;
         BigDecimal multiplicador = precioMultiplicador != null ? precioMultiplicador : BigDecimal.ONE;
         this.precioFinal = base.add(ajuste).multiply(multiplicador);
+    }
+
+    public void validarEliminacion(boolean force) {
+        if (this.estado == EstadoTerreno.VENDIDO) {
+            throw TerrenoException.noEliminarVendido();
+        }
+        if (this.estado == EstadoTerreno.APARTADO
+                || (this.estado == EstadoTerreno.DISPONIBLE && !force)) {
+            throw TerrenoException.noEliminarDisponibleApartado();
+        }
+    }
+
+    public EstadoTerreno cambiarEstadoValidado(EstadoTerreno nuevoEstado) {
+        EstadoTerreno estadoAnterior = this.estado;
+        if (estadoAnterior == EstadoTerreno.VENDIDO && nuevoEstado != EstadoTerreno.VENDIDO) {
+            throw TerrenoException.estadoInvalido(estadoAnterior.name(), nuevoEstado.name());
+        }
+        if (estadoAnterior == EstadoTerreno.DISPONIBLE && nuevoEstado == EstadoTerreno.VENDIDO) {
+            throw TerrenoException.ventaDirectaNoPermitida();
+        }
+        this.estado = nuevoEstado;
+        return estadoAnterior;
     }
 }

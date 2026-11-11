@@ -3,6 +3,7 @@ package com.inmobiliaria.terrenos.application.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inmobiliaria.terrenos.application.dto.plano.CoordenadasPlano;
 import com.inmobiliaria.terrenos.application.dto.plano.PlanoInteractivoResponse;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Archivo;
 import com.inmobiliaria.terrenos.domain.entity.Fase;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
@@ -13,6 +14,7 @@ import com.inmobiliaria.terrenos.domain.repository.ArchivoRepository;
 import com.inmobiliaria.terrenos.domain.repository.FaseRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -52,6 +55,9 @@ class PlanoServiceTest {
 
     @Mock
     private ObjectMapper objectMapper;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private PlanoService planoService;

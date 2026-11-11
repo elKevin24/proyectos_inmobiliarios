@@ -2,7 +2,7 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.auth.AuthResponse;
 import com.inmobiliaria.terrenos.application.dto.auth.RegisterRequest;
-import com.inmobiliaria.terrenos.application.service.AuthService;
+import com.inmobiliaria.terrenos.application.port.in.RegistrarTenantUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Tenants", description = "Registro público de empresas/tenants")
 public class TenantController {
 
-    private final AuthService authService;
+    private final RegistrarTenantUseCase registrarTenantUseCase;
 
     @PostMapping("/register")
     @Operation(summary = "Registrar tenant", description = "Crea una nueva empresa con su usuario administrador")
@@ -44,6 +44,6 @@ public class TenantController {
     })
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         log.info("POST /api/v1/tenants/register - Empresa: {}, Email: {}", request.getNombreEmpresa(), request.getEmail());
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(registrarTenantUseCase.register(request));
     }
 }

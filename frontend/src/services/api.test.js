@@ -70,4 +70,41 @@ describe('API Axios Interceptors', () => {
       assert.equal(global.window.location.href, '');
     }
   });
+
+  test('response interceptor on 401 from /auth/login does not redirect or clear storage', async () => {
+    global.localStorage.setItem('access_token', 'existing_token');
+    global.localStorage.setItem('refresh_token', 'existing_refresh');
+
+    const errorObj = {
+      response: { status: 401, data: { message: 'Credenciales inválidas' } },
+      config: { url: '/auth/login' },
+    };
+    const rejectedHandler = api.interceptors.response.handlers[0].rejected;
+
+    try {
+      await rejectedHandler(errorObj);
+      assert.fail('Should throw the error');
+    } catch (e) {
+      assert.equal(global.localStorage.getItem('access_token'), 'existing_token');
+      assert.equal(global.localStorage.getItem('refresh_token'), 'existing_refresh');
+      assert.equal(global.window.location.href, '');
+      assert.equal(e, errorObj);
+    }
+  });
+
+  test('response interceptor on 401 from /auth/refresh does not redirect', async () => {
+    const errorObj = {
+      response: { status: 401 },
+      config: { url: '/auth/refresh' },
+    };
+    const rejectedHandler = api.interceptors.response.handlers[0].rejected;
+
+    try {
+      await rejectedHandler(errorObj);
+      assert.fail('Should throw the error');
+    } catch (e) {
+      assert.equal(global.window.location.href, '');
+      assert.equal(e, errorObj);
+    }
+  });
 });

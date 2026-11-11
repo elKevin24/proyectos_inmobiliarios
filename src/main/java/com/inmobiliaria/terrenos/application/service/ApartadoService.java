@@ -2,9 +2,11 @@ package com.inmobiliaria.terrenos.application.service;
 
 import com.inmobiliaria.terrenos.application.dto.apartado.ApartadoResponse;
 import com.inmobiliaria.terrenos.application.dto.apartado.CreateApartadoRequest;
+import com.inmobiliaria.terrenos.application.port.in.ApartadoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.SincronizarContadoresProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Apartado;
 import com.inmobiliaria.terrenos.domain.entity.Cliente;
-import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.entity.Terreno;
 import com.inmobiliaria.terrenos.domain.enums.EstadoApartado;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
@@ -12,18 +14,14 @@ import com.inmobiliaria.terrenos.domain.repository.ApartadoRepository;
 import com.inmobiliaria.terrenos.domain.repository.ClienteRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.ApartadoMapper;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
 import com.inmobiliaria.terrenos.shared.exception.ApartadoException;
-import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,45 +34,31 @@ import java.util.List;
  * Servicio de gestión de apartados
  *
  * @author Kevin
- * @version 1.0.0
+ * @version 2.0.0
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ApartadoService {
+public class ApartadoService implements ApartadoUseCase {
 
     private final ApartadoRepository apartadoRepository;
     private final TerrenoRepository terrenoRepository;
     private final ProyectoRepository proyectoRepository;
+    private final ClienteRepository clienteRepository;
     private final ApartadoMapper apartadoMapper;
-    private final ProyectoContadorService proyectoContadorService;
-
-    @Autowired(required = false)
-    private ClienteRepository clienteRepository;
+    private final SincronizarContadoresProyectoUseCase proyectoContadorService;
+    private final ExecutionContextPort executionContextPort;
 
     @Transactional(readOnly = true)
     public PagedResponse<ApartadoResponse> listarApartadosPaginado(Pageable pageable) {
         Long tenantId = getTenantId();
         Page<Apartado> apartadosPage = apartadoRepository.findByTenantIdAndDeletedFalse(tenantId, pageable);
         List<ApartadoResponse> content = enriquecerLista(apartadoMapper.toResponseList(apartadosPage.getContent()));
-        return new PagedResponse<>(
-                content,
-                apartadosPage.getNumber(),
-                apartadosPage.getSize(),
-                apartadosPage.getTotalElements(),
-                apartadosPage.getTotalPages(),
-                apartadosPage.isFirst(),
-                apartadosPage.isLast(),
-                apartadosPage.isEmpty()
-        );
+        return PagedResponse.of(apartadosPage, content);
     }
 
     private Long getTenantId() {
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se encontró tenant_id en el contexto", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return executionContextPort.requireTenantId();
     }
 
     @Transactional(readOnly = true)
@@ -197,7 +181,7 @@ public class ApartadoService {
         terrenoRepository.save(terreno);
 
         // Actualizar contadores del proyecto
-        actualizarContadoresProyecto(terreno.getProyectoId());
+        proyectoContadorService.sincronizarContadores(terreno.getProyectoId());
 
         Apartado apartadoGuardado = apartadoRepository.save(apartado);
         log.info("Apartado creado con id: {}", apartadoGuardado.getId());
@@ -242,7 +226,7 @@ public class ApartadoService {
             terrenoRepository.save(terreno);
 
             // Actualizar contadores del proyecto
-            actualizarContadoresProyecto(terreno.getProyectoId());
+            proyectoContadorService.sincronizarContadores(terreno.getProyectoId());
         }
 
         Apartado apartadoActualizado = apartadoRepository.save(apartado);
@@ -304,36 +288,5 @@ public class ApartadoService {
         apartado.softDelete();
         apartadoRepository.save(apartado);
         log.info("Apartado {} eliminado exitosamente", id);
-    }
-
-    private void actualizarContadoresProyecto(Long proyectoId) {
-        if (proyectoContadorService != null) {
-            proyectoContadorService.sincronizarContadores(proyectoId);
-            return;
-        }
-        if (proyectoRepository == null) {
-            return;
-        }
-        Proyecto proyecto = proyectoRepository.findById(proyectoId).orElse(null);
-        if (proyecto == null || proyecto.getDeleted()) {
-            return;
-        }
-
-        Long tenantId = proyecto.getTenantId();
-        long totalTerrenos = terrenoRepository.countByTenantIdAndProyectoIdAndDeletedFalse(tenantId, proyectoId);
-        long disponibles = terrenoRepository.countByTenantIdAndProyectoIdAndEstadoAndDeletedFalse(
-                tenantId, proyectoId, EstadoTerreno.DISPONIBLE);
-        long apartados = terrenoRepository.countByTenantIdAndProyectoIdAndEstadoAndDeletedFalse(
-                tenantId, proyectoId, EstadoTerreno.APARTADO);
-        long vendidos = terrenoRepository.countByTenantIdAndProyectoIdAndEstadoAndDeletedFalse(
-                tenantId, proyectoId, EstadoTerreno.VENDIDO);
-
-        proyecto.setTotalTerrenos((int) totalTerrenos);
-        proyecto.setTerrenosDisponibles((int) disponibles);
-        proyecto.setTerrenosApartados((int) apartados);
-        proyecto.setTerrenosVendidos((int) vendidos);
-
-        proyectoRepository.save(proyecto);
-        log.debug("Contadores del proyecto {} actualizados", proyectoId);
     }
 }

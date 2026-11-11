@@ -3,19 +3,18 @@ package com.inmobiliaria.terrenos.application.service;
 import com.inmobiliaria.terrenos.application.dto.fase.CreateFaseRequest;
 import com.inmobiliaria.terrenos.application.dto.fase.FaseResponse;
 import com.inmobiliaria.terrenos.application.dto.fase.UpdateFaseRequest;
+import com.inmobiliaria.terrenos.application.port.in.FaseUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Fase;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
 import com.inmobiliaria.terrenos.domain.repository.FaseRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.FaseMapper;
-import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.FaseException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,24 +24,21 @@ import java.util.List;
  * Servicio de gestión de fases de proyectos
  *
  * @author Kevin
- * @version 1.0.0
+ * @version 2.0.0
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class FaseService {
+public class FaseService implements FaseUseCase {
 
     private final FaseRepository faseRepository;
     private final ProyectoRepository proyectoRepository;
     private final TerrenoRepository terrenoRepository;
     private final FaseMapper faseMapper;
+    private final ExecutionContextPort executionContextPort;
 
     private Long getTenantId() {
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se encontró tenant_id en el contexto", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return executionContextPort.requireTenantId();
     }
 
     @Transactional(readOnly = true)

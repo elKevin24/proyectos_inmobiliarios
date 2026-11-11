@@ -1,6 +1,7 @@
 package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.pago.*;
+import com.inmobiliaria.terrenos.application.port.in.EstadoCuentaUseCase;
 import com.inmobiliaria.terrenos.application.port.in.PlanPagoUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -37,6 +38,7 @@ import java.util.List;
 public class PlanPagoController {
 
     private final PlanPagoUseCase planPagoUseCase;
+    private final EstadoCuentaUseCase estadoCuentaUseCase;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('PLAN_PAGO_VER', 'ADMIN')")
@@ -132,7 +134,7 @@ public class PlanPagoController {
     })
     public ResponseEntity<TablaAmortizacionResponse> obtenerTablaAmortizacion(@PathVariable Long id) {
         log.info("GET /api/v1/planes-pago/{}/tabla-amortizacion", id);
-        return ResponseEntity.ok(planPagoUseCase.obtenerTablaAmortizacion(id));
+        return ResponseEntity.ok(estadoCuentaUseCase.obtenerTablaAmortizacion(id));
     }
 
     @GetMapping("/{id}/amortizaciones")
@@ -146,7 +148,7 @@ public class PlanPagoController {
     })
     public ResponseEntity<List<AmortizacionResponse>> obtenerAmortizaciones(@PathVariable Long id) {
         log.info("GET /api/v1/planes-pago/{}/amortizaciones", id);
-        return ResponseEntity.ok(planPagoUseCase.obtenerTablaAmortizacion(id).getAmortizaciones());
+        return ResponseEntity.ok(estadoCuentaUseCase.obtenerTablaAmortizacion(id).getAmortizaciones());
     }
 
     @GetMapping("/{id}/estado-cuenta")
@@ -159,7 +161,7 @@ public class PlanPagoController {
     })
     public ResponseEntity<EstadoCuentaResponse> obtenerEstadoCuenta(@PathVariable Long id) {
         log.info("GET /api/v1/planes-pago/{}/estado-cuenta", id);
-        return ResponseEntity.ok(planPagoUseCase.obtenerEstadoCuenta(id));
+        return ResponseEntity.ok(estadoCuentaUseCase.obtenerEstadoCuenta(id));
     }
 
 }

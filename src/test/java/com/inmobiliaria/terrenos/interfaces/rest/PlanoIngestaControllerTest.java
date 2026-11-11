@@ -2,7 +2,7 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inmobiliaria.terrenos.application.dto.plano.ConfirmarIngestaRequest;
-import com.inmobiliaria.terrenos.application.service.PlanoIngestaService;
+import com.inmobiliaria.terrenos.application.port.in.PlanoIngestaUseCase;
 import com.inmobiliaria.terrenos.infrastructure.cv.PlanoStatusStore;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
@@ -34,7 +34,7 @@ class PlanoIngestaControllerTest {
     private MockMvc mockMvc;
 
     @Mock
-    private PlanoIngestaService planoIngestaService;
+    private PlanoIngestaUseCase planoIngestaService;
 
     @Mock
     private PlanoStatusStore statusStore;

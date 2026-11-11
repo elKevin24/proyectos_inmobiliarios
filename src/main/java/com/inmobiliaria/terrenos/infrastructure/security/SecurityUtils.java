@@ -44,9 +44,17 @@ public class SecurityUtils {
      * Nota: En este proyecto, el username es el email del usuario
      */
     public static Optional<Long> getCurrentUserId() {
-        // Por ahora retornamos Optional vacío ya que necesitaríamos
-        // acceso al UserRepository para obtener el ID desde el email
-        // Esto se puede mejorar guardando el userId en el contexto de seguridad
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return Optional.empty();
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof CustomUserDetails customUser) {
+            return Optional.ofNullable(customUser.getId());
+        }
+
         return Optional.empty();
     }
 

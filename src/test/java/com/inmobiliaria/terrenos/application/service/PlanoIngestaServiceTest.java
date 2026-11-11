@@ -3,8 +3,14 @@ package com.inmobiliaria.terrenos.application.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inmobiliaria.terrenos.application.dto.plano.ConfirmarIngestaRequest;
 import com.inmobiliaria.terrenos.application.dto.plano.CvEngineResponse;
+import com.inmobiliaria.terrenos.application.port.in.SincronizarContadoresProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
+import com.inmobiliaria.terrenos.application.port.out.FileStoragePort;
+import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.entity.Terreno;
+import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.cv.PlanoStatusStore;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
@@ -16,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
@@ -28,12 +35,17 @@ import org.springframework.web.client.RestTemplate;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Executor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -44,6 +56,9 @@ class PlanoIngestaServiceTest {
     private TerrenoRepository terrenoRepository;
 
     @Mock
+    private ProyectoRepository proyectoRepository;
+
+    @Mock
     private RestTemplate restTemplate;
 
     @Mock
@@ -51,6 +66,18 @@ class PlanoIngestaServiceTest {
 
     @Mock
     private ObjectMapper objectMapper;
+
+    @Mock
+    private Executor planoTaskExecutor;
+
+    @Mock
+    private SincronizarContadoresProyectoUseCase proyectoContadorService;
+
+    @Mock
+    private FileStoragePort fileStoragePort;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private PlanoIngestaService planoIngestaService;
@@ -61,6 +88,13 @@ class PlanoIngestaServiceTest {
     @BeforeEach
     void setUp() {
         TenantContext.setTenantId(TENANT_ID);
+        Proyecto proyecto = Proyecto.builder()
+                .id(PROYECTO_ID)
+                .tenantId(TENANT_ID)
+                .precioBase(BigDecimal.valueOf(1000))
+                .build();
+        lenient().when(proyectoRepository.findByIdAndTenantIdAndDeletedFalse(PROYECTO_ID, TENANT_ID))
+                .thenReturn(Optional.of(proyecto));
     }
 
     @AfterEach
@@ -77,6 +111,7 @@ class PlanoIngestaServiceTest {
 
         assertThat(tareaId).isNotNull();
         assertThat(tareaId).matches("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+        verify(planoTaskExecutor).execute(any(Runnable.class));
     }
 
     @Test
@@ -88,10 +123,13 @@ class PlanoIngestaServiceTest {
                 "image/jpeg",
                 "dummy image content".getBytes(StandardCharsets.UTF_8)
         );
+        when(fileStoragePort.store(eq(file), eq("planos/proyecto_1"), anyString()))
+                .thenReturn(Path.of("uploads/planos/proyecto_1/uuid.jpg"));
 
         String tareaId = planoIngestaService.iniciarAnalisis(PROYECTO_ID, file);
 
         assertThat(tareaId).isNotNull();
+        verify(fileStoragePort).store(eq(file), eq("planos/proyecto_1"), anyString());
     }
 
     @Test
@@ -194,6 +232,7 @@ class PlanoIngestaServiceTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Terreno>> captor = ArgumentCaptor.forClass(List.class);
         verify(terrenoRepository).saveAll(captor.capture());
+        verify(proyectoContadorService).sincronizarContadores(any(Proyecto.class));
 
         List<Terreno> guardados = captor.getValue();
         assertThat(guardados).hasSize(1);

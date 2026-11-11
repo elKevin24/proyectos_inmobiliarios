@@ -1,10 +1,14 @@
 package com.inmobiliaria.terrenos.application.service;
 
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
+import com.inmobiliaria.terrenos.application.port.out.GeneradorPdfDocumentoPort;
 import com.inmobiliaria.terrenos.domain.entity.*;
 import com.inmobiliaria.terrenos.domain.enums.EstadoAmortizacion;
 import com.inmobiliaria.terrenos.domain.enums.EstadoVenta;
 import com.inmobiliaria.terrenos.domain.enums.FrecuenciaPago;
 import com.inmobiliaria.terrenos.domain.repository.*;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
+import com.inmobiliaria.terrenos.infrastructure.pdf.GeneradorPdfDocumentoAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -44,6 +49,12 @@ class PdfServiceTest {
 
     @Mock
     private TenantRepository tenantRepository;
+
+    @Spy
+    private GeneradorPdfDocumentoPort generadorPdfDocumentoPort = new GeneradorPdfDocumentoAdapter();
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private PdfService pdfService;

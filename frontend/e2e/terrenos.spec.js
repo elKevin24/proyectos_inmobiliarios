@@ -6,6 +6,9 @@ let authToken;
 let proyectoId;
 let fixtureTerrenoId;
 let fixtureVendidoTerrenoId;
+const fixtureSuffix = Date.now();
+const fixtureTerrenoNombre = `Lote Filtro E2E ${fixtureSuffix}`;
+const fixtureVendidoNombre = `Lote No Disponible E2E ${fixtureSuffix}`;
 
 test.beforeAll(async ({ request }) => {
   const response = await request.post('http://localhost:8080/api/v1/auth/login', {
@@ -18,7 +21,7 @@ test.beforeAll(async ({ request }) => {
     request,
     '/proyectos',
     {
-      nombre: `Proyecto Terrenos ${Date.now()}`,
+      nombre: `Proyecto Terrenos ${fixtureSuffix}`,
       estado: 'EN_VENTA',
     },
     authToken
@@ -29,8 +32,8 @@ test.beforeAll(async ({ request }) => {
     request,
     '/terrenos',
     {
-      numero: `F-${Date.now()}`,
-      nombre: 'Lote Filtro E2E',
+      numero: `F-${fixtureSuffix}`,
+      nombre: fixtureTerrenoNombre,
       proyectoId,
       area: 200,
       precioBase: 500000,
@@ -44,8 +47,8 @@ test.beforeAll(async ({ request }) => {
     request,
     '/terrenos',
     {
-      numero: `V-${Date.now()}`,
-      nombre: 'Lote No Disponible E2E',
+      numero: `V-${fixtureSuffix}`,
+      nombre: fixtureVendidoNombre,
       proyectoId,
       area: 200,
       precioBase: 500000,
@@ -58,8 +61,8 @@ test.beforeAll(async ({ request }) => {
 
 test.afterAll(async ({ request }) => {
   try {
-    if (fixtureTerrenoId) await deleteViaAPI(request, `/terrenos/${fixtureTerrenoId}`, authToken);
-    if (fixtureVendidoTerrenoId) await deleteViaAPI(request, `/terrenos/${fixtureVendidoTerrenoId}`, authToken);
+    if (fixtureTerrenoId) await deleteViaAPI(request, `/terrenos/${fixtureTerrenoId}?force=true`, authToken).catch(() => {});
+    if (fixtureVendidoTerrenoId) await deleteViaAPI(request, `/terrenos/${fixtureVendidoTerrenoId}?force=true`, authToken).catch(() => {});
   } finally {
     if (proyectoId) await deleteViaAPI(request, `/proyectos/${proyectoId}`, authToken).catch(() => {});
   }
@@ -106,9 +109,19 @@ test.describe('Terrenos CRUD', () => {
     await page.fill('#multiplicadorPrecio', '1');
     await page.fill('#descripcion', 'Terreno de prueba E2E');
 
+    const createResponsePromise = page.waitForResponse(
+      (res) => res.url().includes('/api/v1/terrenos') && res.request().method() === 'POST'
+    );
     await page.click('button[type="submit"]');
+    const createResponse = await createResponsePromise;
+    if (createResponse.ok()) {
+      const created = await createResponse.json();
+      terrenoId = created.id;
+    }
+
     await page.waitForURL('/terrenos', { timeout: 10_000 });
     await expect(page).toHaveURL('/terrenos');
+    await page.fill('.search-input', uniqueNumero);
     await expect(page.locator('.terreno-card').filter({ hasText: uniqueNumero })).toBeVisible();
   });
 
@@ -141,15 +154,16 @@ test.describe('Terrenos CRUD', () => {
 
   test('debe filtrar terrenos por estado', async ({ page }) => {
     await page.goto('/terrenos');
+    await page.fill('.search-input', String(fixtureSuffix));
     await page.selectOption('.filter-select', 'DISPONIBLE');
-    await expect(page.locator('.terreno-card').filter({ hasText: 'Lote Filtro E2E' })).toHaveCount(1);
-    await expect(page.locator('.terreno-card').filter({ hasText: 'Lote No Disponible E2E' })).toHaveCount(0);
+    await expect(page.locator('.terreno-card').filter({ hasText: fixtureTerrenoNombre })).toHaveCount(1);
+    await expect(page.locator('.terreno-card').filter({ hasText: fixtureVendidoNombre })).toHaveCount(0);
   });
 
   test('debe buscar terrenos por nombre', async ({ page }) => {
     await page.goto('/terrenos');
-    await page.fill('.search-input', 'Lote');
-    await expect(page.locator('.terreno-card').filter({ hasText: 'Lote Filtro E2E' })).toHaveCount(1);
+    await page.fill('.search-input', fixtureTerrenoNombre);
+    await expect(page.locator('.terreno-card').filter({ hasText: fixtureTerrenoNombre })).toHaveCount(1);
   });
 
   test('debe cancelar creacion y volver a la lista', async ({ page }) => {
@@ -160,7 +174,7 @@ test.describe('Terrenos CRUD', () => {
 
   test.afterEach(async ({ request }) => {
     if (terrenoId) {
-      await deleteViaAPI(request, `/terrenos/${terrenoId}`, authToken);
+      await deleteViaAPI(request, `/terrenos/${terrenoId}?force=true`, authToken).catch(() => {});
       terrenoId = null;
     }
   });

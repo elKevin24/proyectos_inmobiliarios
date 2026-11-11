@@ -4,7 +4,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AccountExpiredException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -127,9 +131,17 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Maneja errores de autenticación.
+     * Maneja errores de autenticación (BadCredentialsException, DisabledException,
+     * LockedException, AccountExpiredException, CredentialsExpiredException, etc.).
      */
-    @ExceptionHandler({AuthenticationException.class, BadCredentialsException.class})
+    @ExceptionHandler({
+            AuthenticationException.class,
+            BadCredentialsException.class,
+            DisabledException.class,
+            LockedException.class,
+            AccountExpiredException.class,
+            CredentialsExpiredException.class
+    })
     public ResponseEntity<ErrorResponse> handleAuthenticationException(
             Exception ex,
             WebRequest request) {

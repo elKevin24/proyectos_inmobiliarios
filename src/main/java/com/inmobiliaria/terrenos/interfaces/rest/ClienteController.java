@@ -4,7 +4,7 @@ import com.inmobiliaria.terrenos.application.dto.cliente.ClienteHistorialRespons
 import com.inmobiliaria.terrenos.application.dto.cliente.ClienteResponse;
 import com.inmobiliaria.terrenos.application.dto.cliente.CreateClienteRequest;
 import com.inmobiliaria.terrenos.application.dto.cliente.UpdateClienteRequest;
-import com.inmobiliaria.terrenos.application.service.ClienteService;
+import com.inmobiliaria.terrenos.application.port.in.ClienteUseCase;
 import com.inmobiliaria.terrenos.domain.enums.EstadoCliente;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,7 +41,7 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class ClienteController {
 
-    private final ClienteService clienteService;
+    private final ClienteUseCase clienteService;
 
     /**
      * Lista clientes con filtros opcionales

@@ -1,5 +1,6 @@
 package com.inmobiliaria.terrenos.application.service;
 
+import com.inmobiliaria.terrenos.application.port.in.SincronizarContadoresProyectoUseCase;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
@@ -16,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ProyectoContadorService {
+public class ProyectoContadorService implements SincronizarContadoresProyectoUseCase {
 
     private final ProyectoRepository proyectoRepository;
     private final TerrenoRepository terrenoRepository;

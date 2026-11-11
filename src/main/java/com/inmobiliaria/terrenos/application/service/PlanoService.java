@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inmobiliaria.terrenos.application.dto.plano.CoordenadasPlano;
 import com.inmobiliaria.terrenos.application.dto.plano.PlanoInteractivoResponse;
 import com.inmobiliaria.terrenos.application.dto.plano.TerrenoVisualizacionResponse;
+import com.inmobiliaria.terrenos.application.port.in.PlanoInteractivoUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Archivo;
 import com.inmobiliaria.terrenos.domain.entity.Fase;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
@@ -15,16 +17,12 @@ import com.inmobiliaria.terrenos.domain.repository.ArchivoRepository;
 import com.inmobiliaria.terrenos.domain.repository.FaseRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
-import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,25 +32,22 @@ import java.util.stream.Collectors;
  * Servicio para gestión de planos interactivos
  *
  * @author Kevin
- * @version 1.0.0
+ * @version 2.0.0
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PlanoService {
+public class PlanoService implements PlanoInteractivoUseCase {
 
     private final ProyectoRepository proyectoRepository;
     private final TerrenoRepository terrenoRepository;
     private final ArchivoRepository archivoRepository;
     private final FaseRepository faseRepository;
     private final ObjectMapper objectMapper;
+    private final ExecutionContextPort executionContextPort;
 
     private Long getTenantId() {
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se encontró tenant_id en el contexto", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return executionContextPort.requireTenantId();
     }
 
     /**

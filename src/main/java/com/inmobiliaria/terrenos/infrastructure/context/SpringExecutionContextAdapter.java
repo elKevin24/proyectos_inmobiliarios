@@ -29,6 +29,26 @@ public class SpringExecutionContextAdapter implements ExecutionContextPort {
     }
 
     @Override
+    public Optional<Long> currentTenantId() {
+        return Optional.ofNullable(TenantContext.getTenantId());
+    }
+
+    @Override
+    public void executeWithTenant(Long tenantId, Runnable task) {
+        Long previousTenant = TenantContext.getTenantId();
+        try {
+            TenantContext.setTenantId(tenantId);
+            task.run();
+        } finally {
+            if (previousTenant != null) {
+                TenantContext.setTenantId(previousTenant);
+            } else {
+                TenantContext.clear();
+            }
+        }
+    }
+
+    @Override
     public Optional<Long> currentUserId() {
         return SecurityUtils.getCurrentUserId();
     }

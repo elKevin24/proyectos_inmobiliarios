@@ -4,8 +4,9 @@ import com.inmobiliaria.terrenos.application.dto.plano.PlanoInteractivoResponse;
 import com.inmobiliaria.terrenos.application.dto.proyecto.CreateProyectoRequest;
 import com.inmobiliaria.terrenos.application.dto.proyecto.ProyectoResponse;
 import com.inmobiliaria.terrenos.application.dto.proyecto.UpdateProyectoRequest;
-import com.inmobiliaria.terrenos.application.service.PlanoService;
-import com.inmobiliaria.terrenos.application.service.ProyectoService;
+import com.inmobiliaria.terrenos.application.port.in.ConsultarProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.GestionarProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.PlanoInteractivoUseCase;
 import com.inmobiliaria.terrenos.domain.enums.EstadoProyecto;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,8 +46,9 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class ProyectoController {
 
-    private final ProyectoService proyectoService;
-    private final PlanoService planoService;
+    private final ConsultarProyectoUseCase consultarProyectoUseCase;
+    private final GestionarProyectoUseCase gestionarProyectoUseCase;
+    private final PlanoInteractivoUseCase planoInteractivoUseCase;
 
     /**
      * Lista todos los proyectos del tenant
@@ -84,7 +86,7 @@ public class ProyectoController {
     ) {
         log.info("GET /api/v1/proyectos - estado: {}, disponibles: {}, activos: {}, pageable: {}", estado, disponibles, activos, pageable);
         
-        PagedResponse<ProyectoResponse> response = proyectoService.listarProyectosPaginado(estado, disponibles, activos, pageable);
+        PagedResponse<ProyectoResponse> response = consultarProyectoUseCase.listarProyectosPaginado(estado, disponibles, activos, pageable);
         return ResponseEntity.ok(response);
     }
 
@@ -117,7 +119,7 @@ public class ProyectoController {
             @PathVariable Long id
     ) {
         log.info("GET /api/v1/proyectos/{}", id);
-        ProyectoResponse proyecto = proyectoService.obtenerProyecto(id);
+        ProyectoResponse proyecto = consultarProyectoUseCase.obtenerProyecto(id);
         return ResponseEntity.ok(proyecto);
     }
 
@@ -148,7 +150,7 @@ public class ProyectoController {
             @Valid @RequestBody CreateProyectoRequest request
     ) {
         log.info("POST /api/v1/proyectos - Nombre: {}", request.getNombre());
-        ProyectoResponse proyecto = proyectoService.crearProyecto(request);
+        ProyectoResponse proyecto = gestionarProyectoUseCase.crearProyecto(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(proyecto);
     }
 
@@ -182,7 +184,7 @@ public class ProyectoController {
             @Valid @RequestBody UpdateProyectoRequest request
     ) {
         log.info("PUT /api/v1/proyectos/{}", id);
-        ProyectoResponse proyecto = proyectoService.actualizarProyecto(id, request);
+        ProyectoResponse proyecto = gestionarProyectoUseCase.actualizarProyecto(id, request);
         return ResponseEntity.ok(proyecto);
     }
 
@@ -207,7 +209,7 @@ public class ProyectoController {
             @PathVariable Long id
     ) {
         log.info("DELETE /api/v1/proyectos/{}", id);
-        proyectoService.eliminarProyecto(id);
+        gestionarProyectoUseCase.eliminarProyecto(id);
         return ResponseEntity.noContent().build();
     }
 
@@ -242,7 +244,7 @@ public class ProyectoController {
             @RequestParam EstadoProyecto estado
     ) {
         log.info("PATCH /api/v1/proyectos/{}/estado - Nuevo estado: {}", id, estado);
-        ProyectoResponse proyecto = proyectoService.cambiarEstado(id, estado);
+        ProyectoResponse proyecto = gestionarProyectoUseCase.cambiarEstado(id, estado);
         return ResponseEntity.ok(proyecto);
     }
 
@@ -274,7 +276,7 @@ public class ProyectoController {
             @PathVariable Long id
     ) {
         log.info("GET /api/v1/proyectos/{}/plano-interactivo", id);
-        PlanoInteractivoResponse plano = planoService.obtenerPlanoInteractivo(id);
+        PlanoInteractivoResponse plano = planoInteractivoUseCase.obtenerPlanoInteractivo(id);
         return ResponseEntity.ok(plano);
     }
 }

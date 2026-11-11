@@ -1,5 +1,6 @@
 package com.inmobiliaria.terrenos.application.dto.venta;
 
+import com.inmobiliaria.terrenos.application.dto.pago.PlanPagoResponse;
 import com.inmobiliaria.terrenos.domain.enums.EstadoVenta;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -50,6 +51,7 @@ public class VentaResponse {
     private String formaPago;
     private EstadoVenta estado;
     private String observaciones;
+    private PlanPagoResponse planPago;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

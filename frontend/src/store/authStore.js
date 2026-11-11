@@ -73,9 +73,14 @@ const useAuthStore = create((set) => ({
 
       return response;
     } catch (error) {
+      const errorMessage =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        'Error al iniciar sesión';
       set({
         isLoading: false,
-        error: error.response?.data?.message || 'Error al iniciar sesión',
+        error: errorMessage,
         isAuthenticated: false,
         user: null,
       });

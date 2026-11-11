@@ -4,6 +4,11 @@ import com.inmobiliaria.terrenos.application.dto.pago.CrearPreferenciaPagoReques
 import com.inmobiliaria.terrenos.application.dto.pago.CreatePagoRequest;
 import com.inmobiliaria.terrenos.application.dto.pago.PreferenciaPagoResponse;
 import com.inmobiliaria.terrenos.application.dto.pago.WebhookMercadoPagoNotification;
+import com.inmobiliaria.terrenos.application.port.in.PagoApplicationUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
+import com.inmobiliaria.terrenos.domain.entity.PlanPago;
+import com.inmobiliaria.terrenos.domain.repository.PlanPagoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,21 +17,28 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MercadoPagoServiceTest {
 
     @Mock
-    private PagoService pagoService;
+    private PagoApplicationUseCase pagoApplicationUseCase;
+
+    @Mock
+    private PlanPagoRepository planPagoRepository;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private MercadoPagoService mercadoPagoService;
@@ -44,6 +56,9 @@ class MercadoPagoServiceTest {
     @Test
     @DisplayName("Crear Preferencia de Pago Exitoso")
     void testCrearPreferencia_Exito() {
+        when(planPagoRepository.findByIdAndTenantIdAndDeletedFalse(10L, 1L))
+                .thenReturn(Optional.of(PlanPago.builder().id(10L).tenantId(1L).build()));
+
         CrearPreferenciaPagoRequest request = CrearPreferenciaPagoRequest.builder()
                 .planPagoId(10L)
                 .amortizacionId(100L)
@@ -72,6 +87,6 @@ class MercadoPagoServiceTest {
 
         mercadoPagoService.procesarNotificacionWebhook(notification, paymentId, externalReference);
 
-        verify(pagoService, times(1)).aplicarPago(any(CreatePagoRequest.class));
+        verify(pagoApplicationUseCase, times(1)).aplicarPago(any(CreatePagoRequest.class));
     }
 }

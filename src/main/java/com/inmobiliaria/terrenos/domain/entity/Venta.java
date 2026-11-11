@@ -1,6 +1,7 @@
 package com.inmobiliaria.terrenos.domain.entity;
 
 import com.inmobiliaria.terrenos.domain.enums.EstadoVenta;
+import com.inmobiliaria.terrenos.shared.exception.VentaException;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -114,4 +115,50 @@ public class Venta extends TenantBaseEntity {
 
     @Column(name = "updated_by", length = 100)
     private String updatedBy;
+
+    public void asignarMontos(BigDecimal total, BigDecimal enganche, BigDecimal montoFinanciado) {
+        this.precioTotal = total;
+        this.montoApartadoAcreditado = enganche != null ? enganche : BigDecimal.ZERO;
+        BigDecimal finalCalculado = montoFinanciado;
+        if (finalCalculado == null && total != null) {
+            finalCalculado = total.subtract(this.montoApartadoAcreditado).max(BigDecimal.ZERO);
+        }
+        this.montoFinal = finalCalculado;
+    }
+
+    public void asignarComprador(Cliente cliente) {
+        if (cliente == null) {
+            return;
+        }
+        this.compradorNombre = cliente.getNombreCompleto();
+        this.compradorEmail = cliente.getEmail();
+        this.compradorTelefono = cliente.getTelefono() != null ? cliente.getTelefono() : "";
+        this.compradorDireccion = cliente.getDireccion();
+        this.compradorRfc = cliente.getRfc();
+        this.compradorCurp = cliente.getCurp();
+    }
+
+    public void agregarMotivoCancelacion(String motivo) {
+        if (motivo == null || motivo.isBlank()) {
+            return;
+        }
+        String motivoCancelacion = "Motivo cancelación: " + motivo;
+        if (this.observaciones == null || this.observaciones.isBlank()) {
+            this.observaciones = motivoCancelacion;
+        } else {
+            this.observaciones = this.observaciones + "\n" + motivoCancelacion;
+        }
+    }
+
+    public void cancelar(EstadoVenta estadoFinal, String motivo, String updatedByUser) {
+        this.estado = estadoFinal;
+        agregarMotivoCancelacion(motivo);
+        this.updatedBy = updatedByUser;
+    }
+
+    public void validarEliminacion() {
+        if (this.estado != EstadoVenta.CANCELADA) {
+            throw VentaException.soloEliminarCanceladas();
+        }
+    }
 }

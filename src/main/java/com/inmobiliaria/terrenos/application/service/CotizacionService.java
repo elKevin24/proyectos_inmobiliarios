@@ -2,6 +2,8 @@ package com.inmobiliaria.terrenos.application.service;
 
 import com.inmobiliaria.terrenos.application.dto.cotizacion.CotizacionResponse;
 import com.inmobiliaria.terrenos.application.dto.cotizacion.CreateCotizacionRequest;
+import com.inmobiliaria.terrenos.application.port.in.CotizacionUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Cliente;
 import com.inmobiliaria.terrenos.domain.entity.Cotizacion;
 import com.inmobiliaria.terrenos.domain.entity.Terreno;
@@ -9,17 +11,13 @@ import com.inmobiliaria.terrenos.domain.repository.ClienteRepository;
 import com.inmobiliaria.terrenos.domain.repository.CotizacionRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.CotizacionMapper;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
-import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,46 +28,30 @@ import java.util.List;
  * Servicio de gestión de cotizaciones
  *
  * @author Kevin
- * @version 1.0.0
+ * @version 2.0.0
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class CotizacionService {
+public class CotizacionService implements CotizacionUseCase {
 
     private final CotizacionRepository cotizacionRepository;
     private final TerrenoRepository terrenoRepository;
+    private final ProyectoRepository proyectoRepository;
+    private final ClienteRepository clienteRepository;
     private final CotizacionMapper cotizacionMapper;
-
-    @Autowired(required = false)
-    private ProyectoRepository proyectoRepository;
-
-    @Autowired(required = false)
-    private ClienteRepository clienteRepository;
+    private final ExecutionContextPort executionContextPort;
 
     @Transactional(readOnly = true)
     public PagedResponse<CotizacionResponse> listarCotizacionesPaginado(Pageable pageable) {
         Long tenantId = getTenantId();
         Page<Cotizacion> cotizacionesPage = cotizacionRepository.findByTenantIdAndDeletedFalse(tenantId, pageable);
         List<CotizacionResponse> content = enriquecerLista(cotizacionMapper.toResponseList(cotizacionesPage.getContent()));
-        return new PagedResponse<>(
-                content,
-                cotizacionesPage.getNumber(),
-                cotizacionesPage.getSize(),
-                cotizacionesPage.getTotalElements(),
-                cotizacionesPage.getTotalPages(),
-                cotizacionesPage.isFirst(),
-                cotizacionesPage.isLast(),
-                cotizacionesPage.isEmpty()
-        );
+        return PagedResponse.of(cotizacionesPage, content);
     }
 
     private Long getTenantId() {
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se encontró tenant_id en el contexto", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return executionContextPort.requireTenantId();
     }
 
     @Transactional(readOnly = true)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import toast from 'react-hot-toast';
 import useVentaStore from '../store/ventaStore';
 import useTerrenoStore from '../store/terrenoStore';
 import clienteStore from '../store/clienteStore';
@@ -14,10 +15,24 @@ function VentaForm() {
   const { fetchTerrenos } = useTerrenoStore();
   const { clientes, fetchClientes } = clienteStore();
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
-    mode: 'onChange'
+    mode: 'onChange',
+    defaultValues: {
+      terrenoId: '',
+      clienteId: '',
+      montoTotal: '',
+      enganche: '',
+      metodoPago: 'EFECTIVO',
+      tipoPlan: 'CREDITO',
+      numeroCuotas: '12',
+      frecuenciaPago: 'MENSUAL',
+      tasaInteres: '0',
+      diaPago: '1',
+      observaciones: '',
+    },
   });
 
   const [terrenosDisponibles, setTerrenosDisponibles] = useState([]);
+  const [submitError, setSubmitError] = useState('');
 
   // Datos del apartado si viene desde conversión
   const apartadoData = location.state || null;
@@ -39,17 +54,18 @@ function VentaForm() {
       // Si viene desde apartado, pre-llenar campos
       if (apartadoData) {
         if (apartadoData.terrenoId) {
-          setValue('terrenoId', apartadoData.terrenoId);
+          setValue('terrenoId', apartadoData.terrenoId, { shouldValidate: true });
         }
         if (apartadoData.clienteId) {
-          setValue('clienteId', apartadoData.clienteId);
+          setValue('clienteId', apartadoData.clienteId, { shouldValidate: true });
         }
         if (apartadoData.montoApartado) {
-          setValue('enganche', apartadoData.montoApartado);
+          setValue('enganche', apartadoData.montoApartado, { shouldValidate: true });
         }
       }
     } catch (error) {
       console.error('Error loading data:', error);
+      setSubmitError('Error al cargar terrenos o clientes');
     }
   };
 
@@ -57,12 +73,12 @@ function VentaForm() {
 
   useEffect(() => {
     if (terrenoId) {
-      const terreno = terrenosDisponibles.find(t => t.id === parseInt(terrenoId));
-      if (terreno) {
-        setValue('montoTotal', terreno.precioFinal);
+      const terreno = terrenosDisponibles.find(t => t.id === parseInt(terrenoId, 10));
+      if (terreno && terreno.precioFinal !== undefined && terreno.precioFinal !== null) {
+        setValue('montoTotal', terreno.precioFinal, { shouldValidate: true, shouldDirty: true });
       }
     }
-  }, [terrenoId, terrenosDisponibles]);
+  }, [terrenoId, terrenosDisponibles, setValue]);
 
   const montoTotal = watch('montoTotal') || 0;
   const enganche = watch('enganche') || 0;
@@ -70,32 +86,40 @@ function VentaForm() {
 
   const onSubmit = async (data) => {
     try {
+      setSubmitError('');
+      const parsedMontoTotal = parseFloat(data.montoTotal);
+      const parsedEnganche = parseFloat(data.enganche);
+      const computedMontoFinanciado = calculateMontoFinanciado(parsedMontoTotal, parsedEnganche);
+      const parsedTasaInteres = parseFloat(data.tasaInteres);
+
       const ventaData = {
-        terrenoId: parseInt(data.terrenoId),
-        clienteId: parseInt(data.clienteId),
-        montoTotal: parseFloat(data.montoTotal),
-        enganche: parseFloat(data.enganche),
-        montoFinanciado: montoFinanciado,
+        terrenoId: parseInt(data.terrenoId, 10),
+        clienteId: parseInt(data.clienteId, 10),
+        montoTotal: parsedMontoTotal,
+        enganche: parsedEnganche,
+        montoFinanciado: computedMontoFinanciado,
         metodoPago: data.metodoPago,
         observaciones: data.observaciones || null,
         // Incluir apartadoId si viene desde conversión
         apartadoId: apartadoData?.apartadoId || null,
         // Datos del plan de pago si hay financiamiento
-        planPago: montoFinanciado > 0 ? {
+        planPago: computedMontoFinanciado > 0 ? {
           tipoPlan: data.tipoPlan || 'CREDITO',
-          numeroCuotas: parseInt(data.numeroCuotas) || 12,
+          numeroCuotas: parseInt(data.numeroCuotas, 10) || 12,
           frecuenciaPago: data.frecuenciaPago || 'MENSUAL',
-          tasaInteres: parseFloat(data.tasaInteres) || 0,
-          diaPago: parseInt(data.diaPago) || 1
+          tasaInteres: Number.isFinite(parsedTasaInteres) ? parsedTasaInteres : 0,
+          diaPago: parseInt(data.diaPago, 10) || 1
         } : null
       };
 
       await createVenta(ventaData);
-      alert('Venta creada exitosamente');
+      toast.success('Venta creada exitosamente');
       navigate('/ventas');
     } catch (error) {
       console.error('Error creating venta:', error);
-      alert(error.response?.data?.message || 'Error al crear la venta');
+      const message = error.response?.data?.message || 'Error al crear la venta';
+      setSubmitError(message);
+      toast.error(message);
     }
   };
 
@@ -107,6 +131,8 @@ function VentaForm() {
           <p>Registra una nueva transacción de venta</p>
         </div>
       </div>
+
+      {submitError && <div className="alert alert-error">{submitError}</div>}
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="form-container">
         <h3>Información de la Venta</h3>

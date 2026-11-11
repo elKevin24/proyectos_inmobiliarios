@@ -3,7 +3,8 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 import com.inmobiliaria.terrenos.application.dto.terreno.CreateTerrenoRequest;
 import com.inmobiliaria.terrenos.application.dto.terreno.TerrenoResponse;
 import com.inmobiliaria.terrenos.application.dto.terreno.UpdateTerrenoRequest;
-import com.inmobiliaria.terrenos.application.service.TerrenoService;
+import com.inmobiliaria.terrenos.application.port.in.ConsultarTerrenoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.GestionarTerrenoUseCase;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +41,8 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class TerrenoController {
 
-    private final TerrenoService terrenoService;
+    private final ConsultarTerrenoUseCase consultarTerrenoUseCase;
+    private final GestionarTerrenoUseCase gestionarTerrenoUseCase;
 
     /**
      * Lista todos los terrenos del tenant con filtros opcionales
@@ -78,13 +80,13 @@ public class TerrenoController {
         List<TerrenoResponse> terrenos;
 
         if (proyectoId != null && disponibles) {
-            terrenos = terrenoService.listarTerrenosDisponibles(proyectoId);
+            terrenos = consultarTerrenoUseCase.listarTerrenosDisponibles(proyectoId);
         } else if (proyectoId != null) {
-            terrenos = terrenoService.listarTerrenosPorProyecto(proyectoId);
+            terrenos = consultarTerrenoUseCase.listarTerrenosPorProyecto(proyectoId);
         } else if (estado != null) {
-            terrenos = terrenoService.listarTerrenosPorEstado(estado);
+            terrenos = consultarTerrenoUseCase.listarTerrenosPorEstado(estado);
         } else {
-            terrenos = terrenoService.listarTerrenos();
+            terrenos = consultarTerrenoUseCase.listarTerrenos();
         }
 
         return ResponseEntity.ok(terrenos);
@@ -104,11 +106,11 @@ public class TerrenoController {
 
         PagedResponse<TerrenoResponse> result;
         if (proyectoId != null) {
-            result = terrenoService.listarTerrenosPorProyectoPaginado(proyectoId, pageable);
+            result = consultarTerrenoUseCase.listarTerrenosPorProyectoPaginado(proyectoId, pageable);
         } else if (estado != null) {
-            result = terrenoService.listarTerrenosPorEstadoPaginado(estado, pageable);
+            result = consultarTerrenoUseCase.listarTerrenosPorEstadoPaginado(estado, pageable);
         } else {
-            result = terrenoService.listarTerrenosPaginado(pageable);
+            result = consultarTerrenoUseCase.listarTerrenosPaginado(pageable);
         }
         return ResponseEntity.ok(result);
     }
@@ -140,7 +142,7 @@ public class TerrenoController {
             @PathVariable Long id
     ) {
         log.info("GET /api/v1/terrenos/{}", id);
-        TerrenoResponse terreno = terrenoService.obtenerTerreno(id);
+        TerrenoResponse terreno = consultarTerrenoUseCase.obtenerTerreno(id);
         return ResponseEntity.ok(terreno);
     }
 
@@ -172,7 +174,7 @@ public class TerrenoController {
             @Valid @RequestBody CreateTerrenoRequest request
     ) {
         log.info("POST /api/v1/terrenos - Lote: {}, Proyecto: {}", request.getNumeroLote(), request.getProyectoId());
-        TerrenoResponse terreno = terrenoService.crearTerreno(request);
+        TerrenoResponse terreno = gestionarTerrenoUseCase.crearTerreno(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(terreno);
     }
 
@@ -206,7 +208,7 @@ public class TerrenoController {
             @Valid @RequestBody UpdateTerrenoRequest request
     ) {
         log.info("PUT /api/v1/terrenos/{}", id);
-        TerrenoResponse terreno = terrenoService.actualizarTerreno(id, request);
+        TerrenoResponse terreno = gestionarTerrenoUseCase.actualizarTerreno(id, request);
         return ResponseEntity.ok(terreno);
     }
 
@@ -233,7 +235,7 @@ public class TerrenoController {
             @RequestParam(required = false, defaultValue = "false") boolean force
     ) {
         log.info("DELETE /api/v1/terrenos/{} - force: {}", id, force);
-        terrenoService.eliminarTerreno(id, force);
+        gestionarTerrenoUseCase.eliminarTerreno(id, force);
         return ResponseEntity.noContent().build();
     }
 
@@ -268,7 +270,7 @@ public class TerrenoController {
             @RequestParam EstadoTerreno estado
     ) {
         log.info("PATCH /api/v1/terrenos/{}/estado - Nuevo estado: {}", id, estado);
-        TerrenoResponse terreno = terrenoService.cambiarEstado(id, estado);
+        TerrenoResponse terreno = gestionarTerrenoUseCase.cambiarEstado(id, estado);
         return ResponseEntity.ok(terreno);
     }
 }

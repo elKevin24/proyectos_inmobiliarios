@@ -3,7 +3,6 @@ package com.inmobiliaria.terrenos.infrastructure.security;
 import com.inmobiliaria.terrenos.domain.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -47,14 +46,16 @@ public class CustomUserDetailsService implements UserDetailsService {
             authorities.add(new SimpleGrantedAuthority(rol.getNombre().name()));
         });
 
-        return User.builder()
-                .username(usuario.getEmail())
-                .password(usuario.getPassword())
-                .authorities(authorities)
-                .accountExpired(false)
-                .accountLocked(false)
-                .credentialsExpired(false)
-                .disabled(!usuario.getActivo())
-                .build();
+        return new CustomUserDetails(
+                usuario.getId(),
+                usuario.getTenantId(),
+                usuario.getEmail(),
+                usuario.getPassword(),
+                Boolean.TRUE.equals(usuario.getActivo()),
+                true,
+                true,
+                true,
+                authorities
+        );
     }
 }

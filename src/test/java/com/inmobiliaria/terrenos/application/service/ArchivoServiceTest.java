@@ -1,12 +1,15 @@
 package com.inmobiliaria.terrenos.application.service;
 
 import com.inmobiliaria.terrenos.application.dto.archivo.ArchivoResponse;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
+import com.inmobiliaria.terrenos.application.port.out.FileStoragePort;
 import com.inmobiliaria.terrenos.config.FileStorageProperties;
 import com.inmobiliaria.terrenos.domain.entity.Archivo;
 import com.inmobiliaria.terrenos.domain.enums.TipoArchivo;
 import com.inmobiliaria.terrenos.domain.repository.ArchivoRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.ArchivoMapper;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -42,6 +46,12 @@ class ArchivoServiceTest {
 
     @Mock
     private FileStorageProperties fileStorageProperties;
+
+    @Mock
+    private FileStoragePort fileStoragePort;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private ArchivoService archivoService;

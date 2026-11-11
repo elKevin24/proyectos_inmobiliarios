@@ -7,11 +7,9 @@ import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.application.port.out.GeneradorPdfDocumentoPort;
 import com.inmobiliaria.terrenos.domain.entity.*;
 import com.inmobiliaria.terrenos.domain.repository.*;
-import com.inmobiliaria.terrenos.infrastructure.pdf.GeneradorPdfDocumentoAdapter;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +26,7 @@ import java.util.stream.Collectors;
  * @version 2.0.0
  */
 @Service
+@RequiredArgsConstructor
 @Slf4j
 public class PdfService implements DocumentoPdfPort {
 
@@ -40,43 +39,8 @@ public class PdfService implements DocumentoPdfPort {
     private final GeneradorPdfDocumentoPort generadorPdfDocumentoPort;
     private final ExecutionContextPort executionContextPort;
 
-    @Autowired
-    public PdfService(
-            VentaRepository ventaRepository,
-            TerrenoRepository terrenoRepository,
-            ProyectoRepository proyectoRepository,
-            PlanPagoRepository planPagoRepository,
-            AmortizacionRepository amortizacionRepository,
-            TenantRepository tenantRepository,
-            @Autowired(required = false) GeneradorPdfDocumentoPort generadorPdfDocumentoPort,
-            @Autowired(required = false) ExecutionContextPort executionContextPort) {
-        this.ventaRepository = ventaRepository;
-        this.terrenoRepository = terrenoRepository;
-        this.proyectoRepository = proyectoRepository;
-        this.planPagoRepository = planPagoRepository;
-        this.amortizacionRepository = amortizacionRepository;
-        this.tenantRepository = tenantRepository;
-        this.generadorPdfDocumentoPort = generadorPdfDocumentoPort != null
-                ? generadorPdfDocumentoPort
-                : new GeneradorPdfDocumentoAdapter();
-        this.executionContextPort = executionContextPort;
-    }
-
-    public PdfService(
-            VentaRepository ventaRepository,
-            TerrenoRepository terrenoRepository,
-            ProyectoRepository proyectoRepository,
-            PlanPagoRepository planPagoRepository,
-            AmortizacionRepository amortizacionRepository,
-            TenantRepository tenantRepository) {
-        this(ventaRepository, terrenoRepository, proyectoRepository, planPagoRepository, amortizacionRepository, tenantRepository, null, null);
-    }
-
     private Long resolveTenantId() {
-        if (executionContextPort != null) {
-            return executionContextPort.requireTenantId();
-        }
-        return TenantContext.getTenantId();
+        return executionContextPort.requireTenantId();
     }
 
     /**

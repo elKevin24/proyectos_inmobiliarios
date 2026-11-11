@@ -25,11 +25,17 @@ api.interceptors.request.use(
   }
 );
 
+const AUTH_PUBLIC_ROUTES = ['/auth/login', '/auth/refresh', '/auth/register'];
+
+const isAuthPublicRoute = (url) =>
+  typeof url === 'string' && AUTH_PUBLIC_ROUTES.some((route) => url.includes(route));
+
 // Interceptor para manejar errores de respuesta
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = error.config?.url;
+    if (error.response?.status === 401 && !isAuthPublicRoute(requestUrl)) {
       // Token expirado o inválido
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');

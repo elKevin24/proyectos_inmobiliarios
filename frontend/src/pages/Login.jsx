@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import useAuthStore from '../store/authStore';
@@ -6,17 +6,26 @@ import '../styles/Auth.css';
 
 function Login() {
   const navigate = useNavigate();
-  const { login, error, isLoading } = useAuthStore();
+  const { login, error, isLoading, clearError } = useAuthStore();
   const { register, handleSubmit, formState: { errors } } = useForm();
   const [loginError, setLoginError] = useState('');
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   const onSubmit = async (data) => {
     try {
       setLoginError('');
       await login(data.email, data.password);
       navigate('/');
-    } catch (error) {
-      setLoginError(error.response?.data?.message || 'Error al iniciar sesión');
+    } catch (err) {
+      setLoginError(
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        err.message ||
+        'Error al iniciar sesión'
+      );
     }
   };
 

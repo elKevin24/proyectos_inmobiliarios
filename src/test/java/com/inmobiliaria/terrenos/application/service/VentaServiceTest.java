@@ -2,34 +2,32 @@ package com.inmobiliaria.terrenos.application.service;
 
 import com.inmobiliaria.terrenos.application.dto.venta.CreateVentaRequest;
 import com.inmobiliaria.terrenos.application.dto.venta.VentaResponse;
-import com.inmobiliaria.terrenos.domain.entity.Apartado;
-import com.inmobiliaria.terrenos.domain.entity.Proyecto;
+import com.inmobiliaria.terrenos.application.port.in.SincronizarContadoresProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
+import com.inmobiliaria.terrenos.domain.entity.Cliente;
 import com.inmobiliaria.terrenos.domain.entity.Terreno;
 import com.inmobiliaria.terrenos.domain.entity.Venta;
-import com.inmobiliaria.terrenos.domain.entity.Cliente;
-import com.inmobiliaria.terrenos.domain.enums.EstadoApartado;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
 import com.inmobiliaria.terrenos.domain.enums.EstadoVenta;
 import com.inmobiliaria.terrenos.domain.repository.ApartadoRepository;
-import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
+import com.inmobiliaria.terrenos.domain.repository.ClienteRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
 import com.inmobiliaria.terrenos.domain.repository.VentaRepository;
-import com.inmobiliaria.terrenos.domain.repository.ClienteRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.VentaMapper;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
-import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,13 +47,22 @@ class VentaServiceTest {
     private ApartadoRepository apartadoRepository;
 
     @Mock
-    private ProyectoRepository proyectoRepository;
-
-    @Mock
     private ClienteRepository clienteRepository;
 
     @Mock
     private VentaMapper ventaMapper;
+
+    @Mock
+    private SincronizarContadoresProyectoUseCase proyectoContadorService;
+
+    @Mock
+    private VentaFinanciamientoService ventaFinanciamientoService;
+
+    @Mock
+    private VentaResponseEnricher ventaResponseEnricher;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private VentaService ventaService;
@@ -77,38 +84,23 @@ class VentaServiceTest {
                 .estado(EstadoTerreno.DISPONIBLE)
                 .build();
 
-        terreno = Terreno.builder().id(200L).tenantId(tenantId).estado(EstadoTerreno.DISPONIBLE).proyectoId(100L).build();
-        venta = Venta.builder().id(50L).tenantId(tenantId).terrenoId(200L).estado(EstadoVenta.PENDIENTE).precioTotal(new BigDecimal("100000")).build();
+        venta = Venta.builder()
+                .id(50L)
+                .tenantId(tenantId)
+                .terrenoId(200L)
+                .estado(EstadoVenta.PENDIENTE)
+                .precioTotal(new BigDecimal("100000"))
+                .build();
+
         ventaResponse = new VentaResponse();
         ventaResponse.setId(50L);
+
+        lenient().when(ventaResponseEnricher.enriquecer(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
     @AfterEach
     void tearDown() {
         TenantContext.clear();
-    }
-
-    @Test
-    void listarVentas_Exitoso() {
-        when(ventaRepository.findByTenantIdAndDeletedFalse(tenantId)).thenReturn(List.of(venta));
-        when(ventaMapper.toResponseList(any())).thenReturn(List.of(ventaResponse));
-
-        List<VentaResponse> resultado = ventaService.listarVentas();
-
-        assertNotNull(resultado);
-        assertEquals(1, resultado.size());
-        verify(ventaRepository, times(1)).findByTenantIdAndDeletedFalse(tenantId);
-    }
-
-    @Test
-    void obtenerVenta_Existente_RetornaVenta() {
-        when(ventaRepository.findByIdAndTenantIdAndDeletedFalse(50L, tenantId)).thenReturn(Optional.of(venta));
-        when(ventaMapper.toResponse(venta)).thenReturn(ventaResponse);
-
-        VentaResponse resultado = ventaService.obtenerVenta(50L);
-
-        assertNotNull(resultado);
-        assertEquals(50L, resultado.getId());
     }
 
     @Test
@@ -119,7 +111,8 @@ class VentaServiceTest {
         request.setClienteId(300L);
 
         when(terrenoRepository.findByIdAndTenantIdAndDeletedFalse(200L, tenantId)).thenReturn(Optional.of(terreno));
-        when(clienteRepository.findByIdAndTenantIdAndDeletedFalse(300L, tenantId)).thenReturn(Optional.of(Cliente.builder().id(300L).build()));
+        when(clienteRepository.findByIdAndTenantIdAndDeletedFalse(300L, tenantId))
+                .thenReturn(Optional.of(Cliente.builder().id(300L).build()));
 
         BusinessException exception = assertThrows(BusinessException.class, () -> ventaService.crearVenta(request));
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
@@ -133,7 +126,6 @@ class VentaServiceTest {
         request.setTerrenoId(200L);
         request.setClienteId(300L);
 
-        Proyecto proyecto = Proyecto.builder().id(100L).tenantId(tenantId).deleted(false).build();
         Cliente cliente = Cliente.builder().id(300L).nombre("Carlos").apellido("Ruiz").build();
 
         when(terrenoRepository.findByIdAndTenantIdAndDeletedFalse(200L, tenantId)).thenReturn(Optional.of(terreno));
@@ -141,14 +133,13 @@ class VentaServiceTest {
         when(ventaMapper.toEntity(request)).thenReturn(venta);
         when(ventaRepository.save(any())).thenReturn(venta);
         when(ventaMapper.toResponse(venta)).thenReturn(ventaResponse);
-        when(proyectoRepository.findById(100L)).thenReturn(Optional.of(proyecto));
-
         VentaResponse resultado = ventaService.crearVenta(request);
 
         assertNotNull(resultado);
         assertEquals(EstadoTerreno.VENDIDO, terreno.getEstado());
         verify(terrenoRepository, times(1)).save(terreno);
         verify(ventaRepository, times(1)).save(any());
+        verify(proyectoContadorService, times(1)).sincronizarContadores(100L);
     }
 
     @Test

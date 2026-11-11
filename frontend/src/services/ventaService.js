@@ -4,7 +4,7 @@ const ventaService = {
   // Obtener todas las ventas
   getAll: async (params = {}) => {
     const response = await api.get('/ventas', { params });
-    return response.data;
+    return Array.isArray(response.data) ? response.data : (response.data?.content || []);
   },
 
   // Obtener una venta por ID

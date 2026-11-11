@@ -4,7 +4,7 @@ import com.inmobiliaria.terrenos.application.dto.auth.AuthResponse;
 import com.inmobiliaria.terrenos.application.dto.auth.LoginRequest;
 import com.inmobiliaria.terrenos.application.dto.auth.RefreshTokenRequest;
 import com.inmobiliaria.terrenos.application.dto.auth.RegisterRequest;
-import com.inmobiliaria.terrenos.application.service.AuthService;
+import com.inmobiliaria.terrenos.application.port.in.AuthUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Autenticación", description = "Endpoints para autenticación y registro de usuarios")
 public class AuthController {
 
-    private final AuthService authService;
+    private final AuthUseCase authService;
 
     @PostMapping("/login")
     @Operation(summary = "Iniciar sesión", description = "Autentica un usuario y devuelve tokens JWT")

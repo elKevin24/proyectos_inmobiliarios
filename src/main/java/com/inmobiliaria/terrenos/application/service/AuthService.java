@@ -4,6 +4,7 @@ import com.inmobiliaria.terrenos.application.dto.auth.AuthResponse;
 import com.inmobiliaria.terrenos.application.dto.auth.LoginRequest;
 import com.inmobiliaria.terrenos.application.dto.auth.RefreshTokenRequest;
 import com.inmobiliaria.terrenos.application.dto.auth.RegisterRequest;
+import com.inmobiliaria.terrenos.application.port.in.AuthUseCase;
 import com.inmobiliaria.terrenos.domain.entity.Permiso;
 import com.inmobiliaria.terrenos.domain.entity.Rol;
 import com.inmobiliaria.terrenos.domain.entity.Tenant;
@@ -19,8 +20,14 @@ import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AccountExpiredException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,7 +42,7 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class AuthService {
+public class AuthService implements AuthUseCase {
 
     private final UsuarioRepository usuarioRepository;
     private final TenantRepository tenantRepository;
@@ -53,9 +60,18 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         log.info("Intento de login para email: {}", request.getEmail());
 
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
-        );
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+            );
+        } catch (BadCredentialsException | DisabledException | LockedException
+                 | AccountExpiredException | CredentialsExpiredException ex) {
+            log.warn("Autenticación fallida para {}: {}", request.getEmail(), ex.getMessage());
+            throw AuthException.credencialesInvalidas();
+        } catch (AuthenticationException ex) {
+            log.warn("Error de autenticación para {}: {}", request.getEmail(), ex.getMessage());
+            throw AuthException.credencialesInvalidas();
+        }
 
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con email: " + request.getEmail()));
@@ -167,7 +183,13 @@ public class AuthService {
     public AuthResponse refreshToken(RefreshTokenRequest request) {
         log.info("Solicitud de refresh token");
 
-        String userEmail = jwtService.extractUsername(request.getRefreshToken());
+        final String userEmail;
+        try {
+            userEmail = jwtService.extractUsername(request.getRefreshToken());
+        } catch (Exception ex) {
+            log.warn("Refresh token inválido: {}", ex.getMessage());
+            throw AuthException.refreshTokenInvalido();
+        }
 
         if (userEmail == null) {
             throw AuthException.refreshTokenInvalido();

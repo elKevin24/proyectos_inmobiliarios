@@ -48,7 +48,6 @@ const ApartadosList = () => {
   };
 
   const puedeConvertir = (estado) => ['ACTIVO', 'VIGENTE'].includes(estado?.toUpperCase());
-  const puedeCancelar = (estado) => ['ACTIVO', 'VIGENTE', 'VENCIDO'].includes(estado?.toUpperCase()) && !['COMPLETADO', 'CONVERTIDO_A_VENTA', 'CANCELADO'].includes(estado?.toUpperCase());
 
   const formatCurrency = (amount) => {
     const num = Number(amount);

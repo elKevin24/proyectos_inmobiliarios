@@ -2,7 +2,7 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.reporte.DashboardResponse;
 import com.inmobiliaria.terrenos.application.dto.reporte.ProyectoEstadisticasResponse;
-import com.inmobiliaria.terrenos.application.service.ReporteService;
+import com.inmobiliaria.terrenos.application.port.in.ReporteUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -34,7 +34,7 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class ReporteController {
 
-    private final ReporteService reporteService;
+    private final ReporteUseCase reporteService;
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasAnyAuthority('REPORTE_VER', 'ADMIN')")

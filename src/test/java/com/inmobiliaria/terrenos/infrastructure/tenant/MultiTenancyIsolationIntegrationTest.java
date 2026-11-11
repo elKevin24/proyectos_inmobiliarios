@@ -4,9 +4,11 @@ import com.inmobiliaria.terrenos.application.dto.proyecto.CreateProyectoRequest;
 import com.inmobiliaria.terrenos.application.dto.proyecto.ProyectoResponse;
 import com.inmobiliaria.terrenos.application.dto.terreno.CreateTerrenoRequest;
 import com.inmobiliaria.terrenos.application.dto.terreno.TerrenoResponse;
-import com.inmobiliaria.terrenos.application.service.PlanoService;
-import com.inmobiliaria.terrenos.application.service.ProyectoService;
-import com.inmobiliaria.terrenos.application.service.TerrenoService;
+import com.inmobiliaria.terrenos.application.port.in.ConsultarProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.ConsultarTerrenoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.GestionarProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.GestionarTerrenoUseCase;
+import com.inmobiliaria.terrenos.application.port.in.PlanoInteractivoUseCase;
 import com.inmobiliaria.terrenos.domain.enums.EstadoProyecto;
 import com.inmobiliaria.terrenos.infrastructure.BaseIntegrationTest;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
@@ -24,13 +26,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MultiTenancyIsolationIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
-    private ProyectoService proyectoService;
+    private GestionarProyectoUseCase proyectoService;
 
     @Autowired
-    private TerrenoService terrenoService;
+    private ConsultarProyectoUseCase consultarProyectoUseCase;
 
     @Autowired
-    private PlanoService planoService;
+    private GestionarTerrenoUseCase terrenoService;
+
+    @Autowired
+    private ConsultarTerrenoUseCase consultarTerrenoUseCase;
+
+    @Autowired
+    private PlanoInteractivoUseCase planoService;
 
     private static final Long TENANT_A = 1001L;
     private static final Long TENANT_B = 2002L;
@@ -57,11 +65,11 @@ class MultiTenancyIsolationIntegrationTest extends BaseIntegrationTest {
         TenantContext.setTenantId(TENANT_B);
 
         // Tenant B busca proyectos -> no debe ver el proyecto de Tenant A
-        List<ProyectoResponse> listaTenantB = proyectoService.listarProyectos();
+        List<ProyectoResponse> listaTenantB = consultarProyectoUseCase.listarProyectos();
         assertThat(listaTenantB).noneMatch(p -> p.getId().equals(idProyectoA));
 
         // Tenant B intenta acceder directamente por ID -> debe lanzar ResourceNotFoundException (aislamiento ciego)
-        assertThatThrownBy(() -> proyectoService.obtenerProyecto(idProyectoA))
+        assertThatThrownBy(() -> consultarProyectoUseCase.obtenerProyecto(idProyectoA))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Proyecto no encontrado");
     }
@@ -89,7 +97,7 @@ class MultiTenancyIsolationIntegrationTest extends BaseIntegrationTest {
         TenantContext.setTenantId(TENANT_B);
 
         // Tenant B intenta obtener el terreno de Tenant A -> Excepción ResourceNotFoundException
-        assertThatThrownBy(() -> terrenoService.obtenerTerreno(idTerrenoA))
+        assertThatThrownBy(() -> consultarTerrenoUseCase.obtenerTerreno(idTerrenoA))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 

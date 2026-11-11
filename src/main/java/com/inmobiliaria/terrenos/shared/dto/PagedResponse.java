@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -38,4 +39,17 @@ public class PagedResponse<T> {
 
     @Schema(description = "¿Está vacía?", example = "false")
     private boolean empty;
+
+    public static <E, T> PagedResponse<T> of(Page<E> page, List<T> content) {
+        return new PagedResponse<>(
+                content,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isFirst(),
+                page.isLast(),
+                page.isEmpty()
+        );
+    }
 }

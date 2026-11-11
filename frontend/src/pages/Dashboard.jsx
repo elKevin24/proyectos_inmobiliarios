@@ -25,12 +25,14 @@ function Dashboard() {
   }, []);
 
   const loadDashboardData = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const data = await reporteService.getDashboard();
       setDashboardData(data);
-    } catch (error) {
-      console.error('Error loading dashboard:', error);
-      setError('Error al cargar estadísticas');
+    } catch (err) {
+      console.error('Error loading dashboard:', err);
+      setError(err.response?.data?.message || 'Error al cargar estadísticas');
     } finally {
       setLoading(false);
     }
@@ -48,24 +50,9 @@ function Dashboard() {
 
   if (loading) {
     return (
-      <div className="dashboard">
-        <div className="loading-container">
-          <div className="spinner"></div>
-          <p>Cargando estadísticas...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="dashboard">
-        <div className="error-container">
-          <p>{error}</p>
-          <button className="btn btn-primary" onClick={loadDashboardData}>
-            Reintentar
-          </button>
-        </div>
+      <div className="loading-container">
+        <div className="spinner"></div>
+        <p>Cargando estadísticas...</p>
       </div>
     );
   }
@@ -80,8 +67,19 @@ function Dashboard() {
           <h1>Buenos días, equipo</h1>
           <p>Una vista clara del rendimiento de tu operación inmobiliaria.</p>
         </div>
-        <div className="dashboard-status"><span /> Datos actualizados</div>
+        <div className="dashboard-status">
+          <span /> {error ? 'Sin conexión con estadísticas' : 'Datos actualizados'}
+        </div>
       </div>
+
+      {error && (
+        <div className="alert alert-error" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+          <span>{error}</span>
+          <button className="btn btn-primary" onClick={loadDashboardData}>
+            Reintentar
+          </button>
+        </div>
+      )}
 
       {/* Proyectos */}
       <div className="dashboard-section">

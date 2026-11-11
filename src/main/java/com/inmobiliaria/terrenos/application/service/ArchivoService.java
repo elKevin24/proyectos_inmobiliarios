@@ -1,6 +1,7 @@
 package com.inmobiliaria.terrenos.application.service;
 
 import com.inmobiliaria.terrenos.application.dto.archivo.ArchivoResponse;
+import com.inmobiliaria.terrenos.application.port.in.ArchivoUseCase;
 import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.application.port.out.FileStoragePort;
 import com.inmobiliaria.terrenos.config.FileStorageProperties;
@@ -9,16 +10,12 @@ import com.inmobiliaria.terrenos.domain.enums.TipoArchivo;
 import com.inmobiliaria.terrenos.domain.repository.ArchivoRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
-import com.inmobiliaria.terrenos.infrastructure.storage.LocalFileStorageAdapter;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.ArchivoMapper;
 import com.inmobiliaria.terrenos.shared.exception.ArchivoException;
-import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -38,8 +35,9 @@ import java.util.UUID;
  * @version 2.0.0
  */
 @Service
+@RequiredArgsConstructor
 @Slf4j
-public class ArchivoService {
+public class ArchivoService implements ArchivoUseCase {
 
     private final ArchivoRepository archivoRepository;
     private final ProyectoRepository proyectoRepository;
@@ -49,44 +47,8 @@ public class ArchivoService {
     private final FileStoragePort fileStoragePort;
     private final ExecutionContextPort executionContextPort;
 
-    @Autowired
-    public ArchivoService(
-            ArchivoRepository archivoRepository,
-            ProyectoRepository proyectoRepository,
-            TerrenoRepository terrenoRepository,
-            ArchivoMapper archivoMapper,
-            FileStorageProperties fileStorageProperties,
-            @Autowired(required = false) FileStoragePort fileStoragePort,
-            @Autowired(required = false) ExecutionContextPort executionContextPort) {
-        this.archivoRepository = archivoRepository;
-        this.proyectoRepository = proyectoRepository;
-        this.terrenoRepository = terrenoRepository;
-        this.archivoMapper = archivoMapper;
-        this.fileStorageProperties = fileStorageProperties;
-        this.fileStoragePort = fileStoragePort != null
-                ? fileStoragePort
-                : new LocalFileStorageAdapter(fileStorageProperties);
-        this.executionContextPort = executionContextPort;
-    }
-
-    public ArchivoService(
-            ArchivoRepository archivoRepository,
-            ProyectoRepository proyectoRepository,
-            TerrenoRepository terrenoRepository,
-            ArchivoMapper archivoMapper,
-            FileStorageProperties fileStorageProperties) {
-        this(archivoRepository, proyectoRepository, terrenoRepository, archivoMapper, fileStorageProperties, null, null);
-    }
-
     private Long getTenantId() {
-        if (executionContextPort != null) {
-            return executionContextPort.requireTenantId();
-        }
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se encontró tenant_id en el contexto", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return executionContextPort.requireTenantId();
     }
 
     /**

@@ -4,9 +4,11 @@ import com.inmobiliaria.terrenos.application.dto.apartado.ApartadoResponse;
 import com.inmobiliaria.terrenos.application.dto.cliente.ClienteHistorialResponse;
 import com.inmobiliaria.terrenos.application.dto.cliente.ClienteResponse;
 import com.inmobiliaria.terrenos.application.dto.cliente.CreateClienteRequest;
+import com.inmobiliaria.terrenos.application.port.in.ClienteUseCase;
 import com.inmobiliaria.terrenos.application.dto.cliente.UpdateClienteRequest;
 import com.inmobiliaria.terrenos.application.dto.cotizacion.CotizacionResponse;
 import com.inmobiliaria.terrenos.application.dto.venta.VentaResponse;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Apartado;
 import com.inmobiliaria.terrenos.domain.entity.Cliente;
 import com.inmobiliaria.terrenos.domain.entity.Cotizacion;
@@ -16,20 +18,17 @@ import com.inmobiliaria.terrenos.domain.repository.ApartadoRepository;
 import com.inmobiliaria.terrenos.domain.repository.ClienteRepository;
 import com.inmobiliaria.terrenos.domain.repository.CotizacionRepository;
 import com.inmobiliaria.terrenos.domain.repository.VentaRepository;
-import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.ApartadoMapper;
 import com.inmobiliaria.terrenos.interfaces.mapper.ClienteMapper;
 import com.inmobiliaria.terrenos.interfaces.mapper.CotizacionMapper;
 import com.inmobiliaria.terrenos.interfaces.mapper.VentaMapper;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
-import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ClienteException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +45,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ClienteService {
+public class ClienteService implements ClienteUseCase {
 
     private final ClienteRepository clienteRepository;
     private final CotizacionRepository cotizacionRepository;
@@ -56,50 +55,24 @@ public class ClienteService {
     private final CotizacionMapper cotizacionMapper;
     private final ApartadoMapper apartadoMapper;
     private final VentaMapper ventaMapper;
+    private final ExecutionContextPort executionContextPort;
 
     @Transactional(readOnly = true)
     public PagedResponse<ClienteResponse> listarClientesPaginado(Pageable pageable) {
         Long tenantId = getTenantId();
         Page<Cliente> clientesPage = clienteRepository.findByTenantIdAndDeletedFalse(tenantId, pageable);
-        List<ClienteResponse> content = clienteMapper.toResponseList(clientesPage.getContent());
-        return new PagedResponse<>(
-                content,
-                clientesPage.getNumber(),
-                clientesPage.getSize(),
-                clientesPage.getTotalElements(),
-                clientesPage.getTotalPages(),
-                clientesPage.isFirst(),
-                clientesPage.isLast(),
-                clientesPage.isEmpty()
-        );
+        return PagedResponse.of(clientesPage, clienteMapper.toResponseList(clientesPage.getContent()));
     }
 
     @Transactional(readOnly = true)
     public PagedResponse<ClienteResponse> listarClientesPorEstadoPaginado(EstadoCliente estado, Pageable pageable) {
         Long tenantId = getTenantId();
         Page<Cliente> clientesPage = clienteRepository.findByTenantIdAndEstadoClienteAndDeletedFalse(tenantId, estado, pageable);
-        List<ClienteResponse> content = clienteMapper.toResponseList(clientesPage.getContent());
-        return new PagedResponse<>(
-                content,
-                clientesPage.getNumber(),
-                clientesPage.getSize(),
-                clientesPage.getTotalElements(),
-                clientesPage.getTotalPages(),
-                clientesPage.isFirst(),
-                clientesPage.isLast(),
-                clientesPage.isEmpty()
-        );
+        return PagedResponse.of(clientesPage, clienteMapper.toResponseList(clientesPage.getContent()));
     }
 
-    /**
-     * Obtiene el tenant_id del contexto actual
-     */
     private Long getTenantId() {
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se encontró tenant_id en el contexto", HttpStatus.UNAUTHORIZED);
-        }
-        return tenantId;
+        return executionContextPort.requireTenantId();
     }
 
     /**

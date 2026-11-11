@@ -2,14 +2,18 @@ package com.inmobiliaria.terrenos.application.service;
 
 import com.inmobiliaria.terrenos.application.dto.apartado.ApartadoResponse;
 import com.inmobiliaria.terrenos.application.dto.apartado.CreateApartadoRequest;
+import com.inmobiliaria.terrenos.application.port.in.SincronizarContadoresProyectoUseCase;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Apartado;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.entity.Terreno;
 import com.inmobiliaria.terrenos.domain.enums.EstadoApartado;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
 import com.inmobiliaria.terrenos.domain.repository.ApartadoRepository;
+import com.inmobiliaria.terrenos.domain.repository.ClienteRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.ApartadoMapper;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
@@ -20,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -44,7 +49,16 @@ class ApartadoServiceTest {
     private ProyectoRepository proyectoRepository;
 
     @Mock
+    private ClienteRepository clienteRepository;
+
+    @Mock
     private ApartadoMapper apartadoMapper;
+
+    @Mock
+    private SincronizarContadoresProyectoUseCase proyectoContadorService;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private ApartadoService apartadoService;
@@ -145,17 +159,13 @@ class ApartadoServiceTest {
         when(apartadoMapper.toResponse(apartado))
                 .thenReturn(apartadoResponse);
 
-        // Mock para actualizarContadoresProyecto
-        when(proyectoRepository.findById(proyectoId))
-                .thenReturn(Optional.of(proyecto));
-
         ApartadoResponse resultado = apartadoService.crearApartado(request);
 
         assertNotNull(resultado);
         assertEquals(EstadoTerreno.APARTADO, terreno.getEstado()); // Valida que el terreno cambie a APARTADO
         verify(terrenoRepository, times(1)).save(terreno);
         verify(apartadoRepository, times(1)).save(apartado);
-        verify(proyectoRepository, times(1)).save(proyecto);
+        verify(proyectoContadorService, times(1)).sincronizarContadores(proyectoId);
     }
 
     @Test
@@ -184,17 +194,13 @@ class ApartadoServiceTest {
         when(apartadoMapper.toResponse(apartado))
                 .thenReturn(apartadoResponse);
 
-        // Mock para actualizarContadoresProyecto
-        when(proyectoRepository.findById(proyectoId))
-                .thenReturn(Optional.of(proyecto));
-
         apartadoService.cancelarApartado(500L, "Cliente cancelo");
 
         assertEquals(EstadoApartado.CANCELADO, apartado.getEstado());
         assertEquals(EstadoTerreno.DISPONIBLE, terreno.getEstado()); // Valida que el terreno se libere a DISPONIBLE
         verify(terrenoRepository, times(1)).save(terreno);
         verify(apartadoRepository, times(1)).save(apartado);
-        verify(proyectoRepository, times(1)).save(proyecto);
+        verify(proyectoContadorService, times(1)).sincronizarContadores(proyectoId);
     }
 
     @Test

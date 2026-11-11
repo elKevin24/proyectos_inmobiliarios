@@ -3,12 +3,14 @@ package com.inmobiliaria.terrenos.application.service;
 import com.inmobiliaria.terrenos.application.dto.fase.CreateFaseRequest;
 import com.inmobiliaria.terrenos.application.dto.fase.FaseResponse;
 import com.inmobiliaria.terrenos.application.dto.fase.UpdateFaseRequest;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Fase;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
 import com.inmobiliaria.terrenos.domain.enums.EstadoTerreno;
 import com.inmobiliaria.terrenos.domain.repository.FaseRepository;
 import com.inmobiliaria.terrenos.domain.repository.ProyectoRepository;
 import com.inmobiliaria.terrenos.domain.repository.TerrenoRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.FaseMapper;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -43,6 +46,9 @@ class FaseServiceTest {
 
     @Mock
     private FaseMapper faseMapper;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private FaseService faseService;

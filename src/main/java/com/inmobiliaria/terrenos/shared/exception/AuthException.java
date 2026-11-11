@@ -55,6 +55,14 @@ public class AuthException extends BusinessException {
         );
     }
 
+    public static AuthException credencialesInvalidas() {
+        return new AuthException(
+                "Credenciales inválidas",
+                "AUTH_CREDENCIALES_INVALIDAS",
+                HttpStatus.UNAUTHORIZED
+        );
+    }
+
     public static AuthException refreshTokenInvalido() {
         return new AuthException(
                 "Refresh token invalido",

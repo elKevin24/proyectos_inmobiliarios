@@ -1,6 +1,6 @@
 package com.inmobiliaria.terrenos.infrastructure.audit;
 
-import com.inmobiliaria.terrenos.application.service.AuditService;
+import com.inmobiliaria.terrenos.application.port.in.RegistrarAuditoriaUseCase;
 import com.inmobiliaria.terrenos.domain.enums.TipoOperacionAudit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +24,7 @@ import java.lang.reflect.Method;
 @Slf4j
 public class AuditAspect {
 
-    private final AuditService auditService;
+    private final RegistrarAuditoriaUseCase registrarAuditoriaUseCase;
 
     /**
      * Intercepts métodos anotados con @Auditable
@@ -51,7 +51,7 @@ public class AuditAspect {
                     TipoOperacionAudit operacion = determinarOperacion(method.getName());
 
                     // Registrar en auditoría crítica
-                    auditService.registrarCambioCritico(
+                    registrarAuditoriaUseCase.registrarCambioCritico(
                             tabla,
                             registroId,
                             "operacion",

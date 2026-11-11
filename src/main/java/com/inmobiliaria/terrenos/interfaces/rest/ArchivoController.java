@@ -1,7 +1,7 @@
 package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.archivo.ArchivoResponse;
-import com.inmobiliaria.terrenos.application.service.ArchivoService;
+import com.inmobiliaria.terrenos.application.port.in.ArchivoUseCase;
 import com.inmobiliaria.terrenos.domain.enums.TipoArchivo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,7 +39,7 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class ArchivoController {
 
-    private final ArchivoService archivoService;
+    private final ArchivoUseCase archivoService;
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyAuthority('ARCHIVO_CREAR', 'ADMIN')")

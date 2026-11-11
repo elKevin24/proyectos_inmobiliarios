@@ -4,12 +4,14 @@ import com.inmobiliaria.terrenos.application.dto.cliente.ClienteHistorialRespons
 import com.inmobiliaria.terrenos.application.dto.cliente.ClienteResponse;
 import com.inmobiliaria.terrenos.application.dto.cliente.CreateClienteRequest;
 import com.inmobiliaria.terrenos.application.dto.cliente.UpdateClienteRequest;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
 import com.inmobiliaria.terrenos.domain.entity.Cliente;
 import com.inmobiliaria.terrenos.domain.enums.EstadoCliente;
 import com.inmobiliaria.terrenos.domain.repository.ApartadoRepository;
 import com.inmobiliaria.terrenos.domain.repository.ClienteRepository;
 import com.inmobiliaria.terrenos.domain.repository.CotizacionRepository;
 import com.inmobiliaria.terrenos.domain.repository.VentaRepository;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import com.inmobiliaria.terrenos.interfaces.mapper.ApartadoMapper;
 import com.inmobiliaria.terrenos.interfaces.mapper.ClienteMapper;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -60,6 +63,9 @@ class ClienteServiceTest {
 
     @Mock
     private VentaMapper ventaMapper;
+
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private ClienteService clienteService;

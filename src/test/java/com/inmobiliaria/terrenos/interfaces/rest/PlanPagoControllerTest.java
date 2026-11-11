@@ -3,7 +3,8 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 import com.inmobiliaria.terrenos.application.dto.pago.EstadoCuentaResponse;
 import com.inmobiliaria.terrenos.application.dto.pago.PlanPagoResponse;
 import com.inmobiliaria.terrenos.application.dto.pago.TablaAmortizacionResponse;
-import com.inmobiliaria.terrenos.application.service.PagoService;
+import com.inmobiliaria.terrenos.application.port.in.EstadoCuentaUseCase;
+import com.inmobiliaria.terrenos.application.port.in.PlanPagoUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -19,17 +20,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class PlanPagoControllerTest {
 
     private MockMvc mockMvc;
-    private PagoService pagoService;
+    private PlanPagoUseCase planPagoUseCase;
+    private EstadoCuentaUseCase estadoCuentaUseCase;
 
     @BeforeEach
     void setUp() {
-        pagoService = Mockito.mock(PagoService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new PlanPagoController(pagoService)).build();
+        planPagoUseCase = Mockito.mock(PlanPagoUseCase.class);
+        estadoCuentaUseCase = Mockito.mock(EstadoCuentaUseCase.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new PlanPagoController(planPagoUseCase, estadoCuentaUseCase)).build();
     }
 
     @Test
     void listarPlanesPago_Retorna200() throws Exception {
-        when(pagoService.listarPlanesPago()).thenReturn(List.of(PlanPagoResponse.builder().id(100L).build()));
+        when(planPagoUseCase.listarPlanesPago()).thenReturn(List.of(PlanPagoResponse.builder().id(100L).build()));
 
         mockMvc.perform(get("/api/v1/planes-pago"))
                 .andExpect(status().isOk());
@@ -37,7 +40,7 @@ public class PlanPagoControllerTest {
 
     @Test
     void obtenerPlanPago_Retorna200() throws Exception {
-        when(pagoService.obtenerPlanPago(100L)).thenReturn(PlanPagoResponse.builder().id(100L).build());
+        when(planPagoUseCase.obtenerPlanPago(100L)).thenReturn(PlanPagoResponse.builder().id(100L).build());
 
         mockMvc.perform(get("/api/v1/planes-pago/100"))
                 .andExpect(status().isOk());
@@ -45,7 +48,7 @@ public class PlanPagoControllerTest {
 
     @Test
     void obtenerPlanPagoPorVenta_Retorna200() throws Exception {
-        when(pagoService.obtenerPlanPagoPorVenta(200L)).thenReturn(PlanPagoResponse.builder().id(100L).build());
+        when(planPagoUseCase.obtenerPlanPagoPorVenta(200L)).thenReturn(PlanPagoResponse.builder().id(100L).build());
 
         mockMvc.perform(get("/api/v1/planes-pago/venta/200"))
                 .andExpect(status().isOk());
@@ -53,7 +56,7 @@ public class PlanPagoControllerTest {
 
     @Test
     void obtenerTablaAmortizacion_Retorna200() throws Exception {
-        when(pagoService.obtenerTablaAmortizacion(100L)).thenReturn(TablaAmortizacionResponse.builder().planPagoId(100L).build());
+        when(estadoCuentaUseCase.obtenerTablaAmortizacion(100L)).thenReturn(TablaAmortizacionResponse.builder().planPagoId(100L).build());
 
         mockMvc.perform(get("/api/v1/planes-pago/100/tabla-amortizacion"))
                 .andExpect(status().isOk());
@@ -61,7 +64,7 @@ public class PlanPagoControllerTest {
 
     @Test
     void obtenerEstadoCuenta_Retorna200() throws Exception {
-        when(pagoService.obtenerEstadoCuenta(100L)).thenReturn(EstadoCuentaResponse.builder().ventaId(200L).build());
+        when(estadoCuentaUseCase.obtenerEstadoCuenta(100L)).thenReturn(EstadoCuentaResponse.builder().ventaId(200L).build());
 
         mockMvc.perform(get("/api/v1/planes-pago/100/estado-cuenta"))
                 .andExpect(status().isOk());

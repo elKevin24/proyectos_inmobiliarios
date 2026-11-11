@@ -8,6 +8,8 @@ import java.util.Optional;
  */
 public interface ExecutionContextPort {
     Long requireTenantId();
+    Optional<Long> currentTenantId();
+    void executeWithTenant(Long tenantId, Runnable task);
     Optional<Long> currentUserId();
     String currentUsernameOrDefault(String fallback);
     Optional<String> clientIpAddress();

@@ -1,7 +1,7 @@
 package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.plano.ConfirmarIngestaRequest;
-import com.inmobiliaria.terrenos.application.service.PlanoIngestaService;
+import com.inmobiliaria.terrenos.application.port.in.PlanoIngestaUseCase;
 import com.inmobiliaria.terrenos.infrastructure.cv.PlanoStatusStore;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,7 +32,7 @@ import java.util.Map;
 @SecurityRequirement(name = "bearerAuth")
 public class PlanoIngestaController {
 
-    private final PlanoIngestaService planoIngestaService;
+    private final PlanoIngestaUseCase planoIngestaService;
     private final PlanoStatusStore statusStore;
 
     @PostMapping("/analizar")

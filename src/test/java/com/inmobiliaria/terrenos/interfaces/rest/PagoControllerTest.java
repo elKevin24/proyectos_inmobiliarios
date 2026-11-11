@@ -3,7 +3,7 @@ package com.inmobiliaria.terrenos.interfaces.rest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inmobiliaria.terrenos.application.dto.pago.CreatePagoRequest;
 import com.inmobiliaria.terrenos.application.dto.pago.PagoResponse;
-import com.inmobiliaria.terrenos.application.service.PagoService;
+import com.inmobiliaria.terrenos.application.port.in.PagoApplicationUseCase;
 import com.inmobiliaria.terrenos.domain.enums.MetodoPago;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,13 +28,13 @@ public class PagoControllerTest {
 
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
-    private PagoService pagoService;
+    private PagoApplicationUseCase pagoApplicationUseCase;
 
     @BeforeEach
     void setUp() {
-        pagoService = Mockito.mock(PagoService.class);
+        pagoApplicationUseCase = Mockito.mock(PagoApplicationUseCase.class);
         objectMapper = new ObjectMapper().findAndRegisterModules();
-        mockMvc = MockMvcBuilders.standaloneSetup(new PagoController(pagoService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new PagoController(pagoApplicationUseCase)).build();
     }
 
     @Test
@@ -47,7 +47,7 @@ public class PagoControllerTest {
                 .build();
         PagoResponse response = PagoResponse.builder().id(300L).build();
 
-        when(pagoService.aplicarPago(any(CreatePagoRequest.class))).thenReturn(response);
+        when(pagoApplicationUseCase.aplicarPago(any(CreatePagoRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/v1/pagos")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -57,7 +57,7 @@ public class PagoControllerTest {
 
     @Test
     void obtenerPago_Retorna200() throws Exception {
-        when(pagoService.obtenerPago(300L)).thenReturn(PagoResponse.builder().id(300L).build());
+        when(pagoApplicationUseCase.obtenerPago(300L)).thenReturn(PagoResponse.builder().id(300L).build());
 
         mockMvc.perform(get("/api/v1/pagos/300"))
                 .andExpect(status().isOk());
@@ -65,7 +65,7 @@ public class PagoControllerTest {
 
     @Test
     void listarPagosPorVenta_Retorna200() throws Exception {
-        when(pagoService.listarPagosPorVenta(200L)).thenReturn(List.of(PagoResponse.builder().id(300L).build()));
+        when(pagoApplicationUseCase.listarPagosPorVenta(200L)).thenReturn(List.of(PagoResponse.builder().id(300L).build()));
 
         mockMvc.perform(get("/api/v1/pagos/venta/200"))
                 .andExpect(status().isOk());
@@ -73,7 +73,7 @@ public class PagoControllerTest {
 
     @Test
     void eliminarPago_Retorna204() throws Exception {
-        doNothing().when(pagoService).eliminarPago(300L);
+        doNothing().when(pagoApplicationUseCase).eliminarPago(300L);
 
         mockMvc.perform(delete("/api/v1/pagos/300"))
                 .andExpect(status().isNoContent());

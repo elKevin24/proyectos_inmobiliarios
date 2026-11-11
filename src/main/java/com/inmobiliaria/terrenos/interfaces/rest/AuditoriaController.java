@@ -1,7 +1,8 @@
 package com.inmobiliaria.terrenos.interfaces.rest;
 
 import com.inmobiliaria.terrenos.application.dto.auditoria.*;
-import com.inmobiliaria.terrenos.application.service.AuditService;
+import com.inmobiliaria.terrenos.application.port.in.ArchivarAuditoriaUseCase;
+import com.inmobiliaria.terrenos.application.port.in.ConsultarAuditoriaUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -35,7 +36,8 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class AuditoriaController {
 
-    private final AuditService auditService;
+    private final ConsultarAuditoriaUseCase consultarAuditoriaUseCase;
+    private final ArchivarAuditoriaUseCase archivarAuditoriaUseCase;
 
     @GetMapping("/simple")
     @PreAuthorize("hasAuthority('ADMIN')")
@@ -71,7 +73,7 @@ public class AuditoriaController {
                 .limit(limit)
                 .build();
 
-        return ResponseEntity.ok(auditService.obtenerLogsSimples(filtros));
+        return ResponseEntity.ok(consultarAuditoriaUseCase.obtenerLogsSimples(filtros));
     }
 
     @GetMapping("/critica")
@@ -108,7 +110,7 @@ public class AuditoriaController {
                 .limit(limit)
                 .build();
 
-        return ResponseEntity.ok(auditService.obtenerLogsCriticos(filtros));
+        return ResponseEntity.ok(consultarAuditoriaUseCase.obtenerLogsCriticos(filtros));
     }
 
     @GetMapping("/registro/{tabla}/{registroId}")
@@ -124,7 +126,7 @@ public class AuditoriaController {
             @PathVariable Long registroId
     ) {
         log.info("GET /api/v1/auditoria/registro/{}/{}", tabla, registroId);
-        return ResponseEntity.ok(auditService.obtenerHistorialRegistro(tabla, registroId));
+        return ResponseEntity.ok(consultarAuditoriaUseCase.obtenerHistorialRegistro(tabla, registroId));
     }
 
     @GetMapping("/campo/{tabla}/{registroId}/{campo}")
@@ -141,7 +143,7 @@ public class AuditoriaController {
             @PathVariable String campo
     ) {
         log.info("GET /api/v1/auditoria/campo/{}/{}/{}", tabla, registroId, campo);
-        return ResponseEntity.ok(auditService.obtenerHistorialCampo(tabla, registroId, campo));
+        return ResponseEntity.ok(consultarAuditoriaUseCase.obtenerHistorialCampo(tabla, registroId, campo));
     }
 
     @GetMapping("/logins/{usuarioId}")
@@ -158,7 +160,7 @@ public class AuditoriaController {
             @RequestParam(required = false, defaultValue = "10") Integer limit
     ) {
         log.info("GET /api/v1/auditoria/logins/{} - limit: {}", usuarioId, limit);
-        return ResponseEntity.ok(auditService.obtenerUltimosLogins(usuarioId, limit));
+        return ResponseEntity.ok(consultarAuditoriaUseCase.obtenerUltimosLogins(usuarioId, limit));
     }
 
     @PostMapping("/archivar")
@@ -170,7 +172,7 @@ public class AuditoriaController {
     })
     public ResponseEntity<Integer> archivarLogsAntiguos() {
         log.info("POST /api/v1/auditoria/archivar - Iniciando proceso de archivado");
-        int totalArchivados = auditService.archivarLogsAntiguos();
+        int totalArchivados = archivarAuditoriaUseCase.archivarLogsAntiguos();
         log.info("Proceso de archivado completado: {} logs archivados", totalArchivados);
         return ResponseEntity.ok(totalArchivados);
     }

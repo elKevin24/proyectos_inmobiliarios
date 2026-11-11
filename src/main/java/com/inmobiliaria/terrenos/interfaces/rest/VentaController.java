@@ -4,7 +4,8 @@ import com.inmobiliaria.terrenos.application.dto.venta.CreateVentaRequest;
 import com.inmobiliaria.terrenos.application.dto.venta.CancelarVentaRequest;
 import com.inmobiliaria.terrenos.application.dto.venta.UpdateVentaRequest;
 import com.inmobiliaria.terrenos.application.dto.venta.VentaResponse;
-import com.inmobiliaria.terrenos.application.service.VentaService;
+import com.inmobiliaria.terrenos.application.port.in.ConsultarVentaUseCase;
+import com.inmobiliaria.terrenos.application.port.in.GestionarVentaUseCase;
 import com.inmobiliaria.terrenos.domain.enums.EstadoVenta;
 import com.inmobiliaria.terrenos.shared.dto.PagedResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,7 +42,8 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class VentaController {
 
-    private final VentaService ventaService;
+    private final ConsultarVentaUseCase consultarVentaUseCase;
+    private final GestionarVentaUseCase gestionarVentaUseCase;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('VENTA_VER', 'ADMIN')")
@@ -59,9 +61,9 @@ public class VentaController {
 
         List<VentaResponse> ventas;
         if (estado != null) {
-            ventas = ventaService.listarVentasPorEstado(estado);
+            ventas = consultarVentaUseCase.listarVentasPorEstado(estado);
         } else {
-            ventas = ventaService.listarVentas();
+            ventas = consultarVentaUseCase.listarVentas();
         }
 
         return ResponseEntity.ok(ventas);
@@ -79,9 +81,9 @@ public class VentaController {
 
         PagedResponse<VentaResponse> result;
         if (estado != null) {
-            result = ventaService.listarVentasPorEstadoPaginado(estado, pageable);
+            result = consultarVentaUseCase.listarVentasPorEstadoPaginado(estado, pageable);
         } else {
-            result = ventaService.listarVentasPaginado(pageable);
+            result = consultarVentaUseCase.listarVentasPaginado(pageable);
         }
         return ResponseEntity.ok(result);
     }
@@ -96,7 +98,7 @@ public class VentaController {
     })
     public ResponseEntity<VentaResponse> obtenerVenta(@PathVariable Long id) {
         log.info("GET /api/v1/ventas/{}", id);
-        return ResponseEntity.ok(ventaService.obtenerVenta(id));
+        return ResponseEntity.ok(consultarVentaUseCase.obtenerVenta(id));
     }
 
     @PostMapping
@@ -113,7 +115,7 @@ public class VentaController {
     })
     public ResponseEntity<VentaResponse> crearVenta(@Valid @RequestBody CreateVentaRequest request) {
         log.info("POST /api/v1/ventas - Terreno: {}, Cliente ID: {}", request.getTerrenoId(), request.getClienteId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(ventaService.crearVenta(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(gestionarVentaUseCase.crearVenta(request));
     }
 
     @PutMapping("/{id}")
@@ -129,7 +131,7 @@ public class VentaController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateVentaRequest request) {
         log.info("PUT /api/v1/ventas/{}", id);
-        return ResponseEntity.ok(ventaService.actualizarVenta(id, request));
+        return ResponseEntity.ok(gestionarVentaUseCase.actualizarVenta(id, request));
     }
 
     @PatchMapping("/{id}/estado")
@@ -146,7 +148,7 @@ public class VentaController {
             @Parameter(description = "Nuevo estado de la venta", required = true)
             @RequestParam EstadoVenta estado) {
         log.info("PATCH /api/v1/ventas/{}/estado - Nuevo estado: {}", id, estado);
-        return ResponseEntity.ok(ventaService.cambiarEstado(id, estado));
+        return ResponseEntity.ok(gestionarVentaUseCase.cambiarEstado(id, estado));
     }
 
     @PostMapping("/{id}/cancelar")
@@ -162,7 +164,7 @@ public class VentaController {
             @Valid @RequestBody(required = false) CancelarVentaRequest request) {
         log.info("POST /api/v1/ventas/{}/cancelar", id);
         String motivo = request != null ? request.getMotivo() : null;
-        return ResponseEntity.ok(ventaService.cancelarVenta(id, motivo));
+        return ResponseEntity.ok(gestionarVentaUseCase.cancelarVenta(id, motivo));
     }
 
     @DeleteMapping("/{id}")
@@ -175,7 +177,7 @@ public class VentaController {
     })
     public ResponseEntity<Void> eliminarVenta(@PathVariable Long id) {
         log.info("DELETE /api/v1/ventas/{}", id);
-        ventaService.eliminarVenta(id);
+        gestionarVentaUseCase.eliminarVenta(id);
         return ResponseEntity.noContent().build();
     }
 }

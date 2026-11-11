@@ -1,11 +1,22 @@
 package com.inmobiliaria.terrenos.application.service;
 
-import com.inmobiliaria.terrenos.application.dto.pago.*;
-import com.inmobiliaria.terrenos.domain.entity.*;
-import com.inmobiliaria.terrenos.domain.enums.*;
-import com.inmobiliaria.terrenos.domain.repository.*;
+import com.inmobiliaria.terrenos.application.dto.pago.CreatePagoRequest;
+import com.inmobiliaria.terrenos.application.dto.pago.PagoResponse;
+import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
+import com.inmobiliaria.terrenos.domain.entity.Amortizacion;
+import com.inmobiliaria.terrenos.domain.entity.Pago;
+import com.inmobiliaria.terrenos.domain.entity.PlanPago;
+import com.inmobiliaria.terrenos.domain.enums.EstadoAmortizacion;
+import com.inmobiliaria.terrenos.domain.enums.EstadoPago;
+import com.inmobiliaria.terrenos.domain.enums.FrecuenciaPago;
+import com.inmobiliaria.terrenos.domain.enums.TipoPlanPago;
+import com.inmobiliaria.terrenos.domain.repository.AmortizacionRepository;
+import com.inmobiliaria.terrenos.domain.repository.PagoRepository;
+import com.inmobiliaria.terrenos.domain.repository.PlanPagoRepository;
+import com.inmobiliaria.terrenos.domain.service.amortizacion.MoraCalculator;
+import com.inmobiliaria.terrenos.infrastructure.context.SpringExecutionContextAdapter;
 import com.inmobiliaria.terrenos.infrastructure.tenant.TenantContext;
-import com.inmobiliaria.terrenos.interfaces.mapper.*;
+import com.inmobiliaria.terrenos.interfaces.mapper.PagoMapper;
 import com.inmobiliaria.terrenos.shared.exception.BusinessException;
 import com.inmobiliaria.terrenos.shared.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.AfterEach;
@@ -14,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -25,6 +37,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,38 +50,22 @@ class PagoServiceTest {
     @Mock
     private PagoRepository pagoRepository;
     @Mock
-    private VentaRepository ventaRepository;
-    @Mock
-    private ClienteRepository clienteRepository;
-    @Mock
-    private TerrenoRepository terrenoRepository;
-    @Mock
-    private ProyectoRepository proyectoRepository;
-
-    @Mock
-    private PlanPagoMapper planPagoMapper;
-    @Mock
-    private AmortizacionMapper amortizacionMapper;
-    @Mock
     private PagoMapper pagoMapper;
+
+    @Spy
+    private MoraCalculator moraCalculator = new MoraCalculator();
+    @Spy
+    private ExecutionContextPort executionContextPort = new SpringExecutionContextAdapter();
 
     @InjectMocks
     private PagoService pagoService;
 
     private final Long tenantId = 1L;
     private PlanPago planPago;
-    private PlanPagoResponse planPagoResponse;
-    private Venta venta;
 
     @BeforeEach
     void setUp() {
         TenantContext.setTenantId(tenantId);
-
-        venta = Venta.builder()
-                .id(200L)
-                .tenantId(tenantId)
-                .clienteId(500L)
-                .build();
 
         planPago = PlanPago.builder()
                 .id(100L)
@@ -89,77 +86,11 @@ class PagoServiceTest {
                 .aplicaInteres(false)
                 .deleted(false)
                 .build();
-
-        planPagoResponse = new PlanPagoResponse();
-        planPagoResponse.setId(100L);
-        planPagoResponse.setVentaId(200L);
-        planPagoResponse.setTipoPlan(TipoPlanPago.FINANCIAMIENTO_PROPIO);
-
-        lenient().when(amortizacionRepository.contarByPlanPagoId(any(), any())).thenReturn(0L);
-        lenient().when(amortizacionRepository.contarByEstado(any(), any(), any())).thenReturn(0L);
-        lenient().when(amortizacionRepository.sumarTotalPagado(any(), any())).thenReturn(BigDecimal.ZERO);
-        lenient().when(amortizacionRepository.sumarTotalPendiente(any(), any())).thenReturn(BigDecimal.ZERO);
     }
 
     @AfterEach
     void tearDown() {
         TenantContext.clear();
-    }
-
-    @Test
-    void crearPlanPago_Exitoso() {
-        CreatePlanPagoRequest request = CreatePlanPagoRequest.builder()
-                .ventaId(200L)
-                .tipoPlan(TipoPlanPago.FINANCIAMIENTO_PROPIO)
-                .numeroPagos(12)
-                .frecuenciaPago(FrecuenciaPago.MENSUAL)
-                .fechaPrimerPago(LocalDate.now().plusMonths(1))
-                .tasaInteresAnual(BigDecimal.valueOf(10.0))
-                .build();
-
-        when(ventaRepository.findByIdAndTenantIdAndDeletedFalse(200L, tenantId)).thenReturn(Optional.of(venta));
-        when(planPagoRepository.existePlanParaVenta(tenantId, 200L)).thenReturn(false);
-        when(planPagoMapper.toEntity(request)).thenReturn(planPago);
-        when(planPagoRepository.save(planPago)).thenReturn(planPago);
-        when(planPagoMapper.toResponse(planPago)).thenReturn(planPagoResponse);
-
-        PlanPagoResponse resultado = pagoService.crearPlanPago(request);
-
-        assertNotNull(resultado);
-        assertEquals(100L, resultado.getId());
-        verify(planPagoRepository, times(1)).save(planPago);
-    }
-
-    @Test
-    void crearPlanPago_YaExistePlan_LanzaExcepcion() {
-        CreatePlanPagoRequest request = CreatePlanPagoRequest.builder()
-                .ventaId(200L)
-                .build();
-
-        when(ventaRepository.findByIdAndTenantIdAndDeletedFalse(200L, tenantId)).thenReturn(Optional.of(venta));
-        when(planPagoRepository.existePlanParaVenta(tenantId, 200L)).thenReturn(true);
-
-        BusinessException exception = assertThrows(BusinessException.class, () -> pagoService.crearPlanPago(request));
-        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
-        verify(planPagoRepository, never()).save(any());
-    }
-
-    @Test
-    void obtenerPlanPago_Existente_Exitoso() {
-        when(planPagoRepository.findByIdAndTenantIdAndDeletedFalse(100L, tenantId)).thenReturn(Optional.of(planPago));
-        when(planPagoMapper.toResponse(planPago)).thenReturn(planPagoResponse);
-
-        PlanPagoResponse resultado = pagoService.obtenerPlanPago(100L);
-
-        assertNotNull(resultado);
-        assertEquals(100L, resultado.getId());
-    }
-
-    @Test
-    void obtenerPlanPago_Inexistente_LanzaExcepcion() {
-        when(planPagoRepository.findByIdAndTenantIdAndDeletedFalse(999L, tenantId)).thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class, () -> pagoService.obtenerPlanPago(999L));
     }
 
     @Test

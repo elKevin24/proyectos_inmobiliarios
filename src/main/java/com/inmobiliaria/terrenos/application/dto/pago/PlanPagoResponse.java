@@ -73,4 +73,13 @@ public class PlanPagoResponse {
     private LocalDateTime updatedAt;
     private String createdBy;
     private String updatedBy;
+
+    // Aliases retrocompatibles para el frontend
+    public Integer getNumeroCuotas() {
+        return numeroPagos;
+    }
+
+    public BigDecimal getTasaInteres() {
+        return tasaInteresAnual;
+    }
 }
