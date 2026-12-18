@@ -14,8 +14,10 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.cache.RedisCache;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -67,6 +69,65 @@ class CacheConfigTest {
                     assertFalse(context.containsBean("redisCacheManager"));
                     CacheManager cacheManager = context.getBean(CacheManager.class);
                     assertInstanceOf(ConcurrentMapCacheManager.class, cacheManager);
+                    assertNotNull(context.getBean(CacheErrorHandler.class));
+                });
+    }
+
+    @Test
+    void cacheErrorHandler_capturaExcepcionesEnGetPutEvictClearSinPropagarlas() {
+        CacheErrorHandler errorHandler = new CacheConfig.ResilientCacheErrorHandler();
+        Cache cache = mock(Cache.class);
+        when(cache.getName()).thenReturn("reporte_dashboard");
+        RuntimeException redisError = new RedisConnectionFailureException("Connection refused: localhost:6379");
+
+        assertDoesNotThrow(() -> errorHandler.handleCacheGetError(redisError, cache, "tenant:1"));
+        assertDoesNotThrow(() -> errorHandler.handleCachePutError(redisError, cache, "tenant:1", "valor"));
+        assertDoesNotThrow(() -> errorHandler.handleCacheEvictError(redisError, cache, "tenant:1"));
+        assertDoesNotThrow(() -> errorHandler.handleCacheClearError(redisError, cache));
+        assertDoesNotThrow(() -> errorHandler.handleCacheGetError(new RuntimeException("Error sin cache"), null, "k"));
+    }
+
+    @Test
+    void reporteService_cuandoRedisFallaEnGetYPut_consultaBdSinLanzarExcepcion() {
+        Cache failingCache = mock(Cache.class);
+        when(failingCache.getName()).thenReturn("reporte_dashboard");
+        when(failingCache.get(any())).thenThrow(new RedisConnectionFailureException("Redis no disponible"));
+        doThrow(new RedisConnectionFailureException("Redis no disponible")).when(failingCache).put(any(), any());
+
+        CacheManager failingCacheManager = mock(CacheManager.class);
+        when(failingCacheManager.getCache("reporte_dashboard")).thenReturn(failingCache);
+
+        new ApplicationContextRunner()
+                .withPropertyValues("spring.cache.type=simple")
+                .withBean(CacheManager.class, () -> failingCacheManager)
+                .withUserConfiguration(CacheConfig.class, ReporteCacheTestConfig.class)
+                .run(context -> {
+                    ReporteUseCase reporteService = context.getBean(ReporteUseCase.class);
+                    ProyectoRepository proyectoRepo = context.getBean(ProyectoRepository.class);
+                    TerrenoRepository terrenoRepo = context.getBean(TerrenoRepository.class);
+                    CotizacionRepository cotizacionRepo = context.getBean(CotizacionRepository.class);
+                    ApartadoRepository apartadoRepo = context.getBean(ApartadoRepository.class);
+                    VentaRepository ventaRepo = context.getBean(VentaRepository.class);
+
+                    when(proyectoRepo.findByTenantIdAndDeletedFalse(any())).thenReturn(Collections.emptyList());
+                    when(terrenoRepo.findByTenantIdAndDeletedFalse(any())).thenReturn(Collections.emptyList());
+                    when(cotizacionRepo.countByTenantIdAndDeletedFalse(1L)).thenReturn(7L);
+                    when(cotizacionRepo.findCotizacionesVigentes(any(), any())).thenReturn(Collections.emptyList());
+                    when(apartadoRepo.countByTenantIdAndEstadoAndDeletedFalse(any(), any())).thenReturn(0L);
+                    when(apartadoRepo.findApartadosVigentes(any(), any())).thenReturn(Collections.emptyList());
+                    when(apartadoRepo.findApartadosVencidos(any(), any())).thenReturn(Collections.emptyList());
+                    when(ventaRepo.countByTenantIdAndDeletedFalse(any())).thenReturn(0L);
+                    when(ventaRepo.countByTenantIdAndEstadoAndDeletedFalse(any(), any())).thenReturn(0L);
+                    when(ventaRepo.sumTotalVentas(any())).thenReturn(BigDecimal.ZERO);
+                    when(ventaRepo.sumTotalComisiones(any())).thenReturn(BigDecimal.ZERO);
+
+                    TenantContext.setTenantId(1L);
+                    DashboardResponse dashboard = assertDoesNotThrow(reporteService::obtenerDashboard);
+                    assertNotNull(dashboard);
+                    assertEquals(7L, dashboard.getTotalCotizaciones());
+                    verify(failingCache).get("tenant:1");
+                    verify(failingCache).put(eq("tenant:1"), any(DashboardResponse.class));
+                    verify(cotizacionRepo, times(1)).countByTenantIdAndDeletedFalse(1L);
                 });
     }
 
