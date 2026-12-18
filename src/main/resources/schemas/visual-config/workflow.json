@@ -1,0 +1,117 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://inmobiliaria.com/schemas/visual-config/workflow.json",
+  "title": "Workflow Visual Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "name", "trigger"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1, "default": 1 },
+    "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+    "name": { "type": "string", "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 500 },
+    "enabled": { "type": "boolean", "default": true },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "trigger": {
+      "type": "object",
+      "required": ["id", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+        "type": { "type": "string", "enum": ["stage_change", "field_change", "date_cron", "webhook", "manual", "record_created", "record_updated", "record_deleted"] },
+        "config": { "type": "object" },
+        "filters": { "type": "object" },
+        "position": { "$ref": "#/$defs/position" }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+          "type": { "type": "string", "enum": ["notify", "create_task", "update_field", "create_record", "webhook", "call_api", "run_workflow", "delay", "log"] },
+          "config": { "type": "object" },
+          "condition": { "type": "object" },
+          "retryable": { "type": "boolean", "default": false },
+          "maxRetries": { "type": "integer", "minimum": 0, "default": 3 },
+          "backoffSeconds": { "type": "integer", "minimum": 0, "default": 60 },
+          "continueOnFailure": { "type": "boolean", "default": false },
+          "position": { "$ref": "#/$defs/position" }
+        }
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+          "type": { "type": "string", "enum": ["if", "switch"] },
+          "expression": { "type": "object" },
+          "cases": { "type": "object", "additionalProperties": { "type": "string" } },
+          "defaultCase": { "type": "string" },
+          "position": { "$ref": "#/$defs/position" }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "target"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "source": { "type": "string" },
+          "target": { "type": "string" },
+          "sourceHandle": { "type": "string" },
+          "targetHandle": { "type": "string" },
+          "label": { "type": "string" },
+          "style": { "type": "string", "enum": ["solid", "dashed", "dotted"], "default": "solid" }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeoutSeconds": { "type": "integer", "minimum": 1, "default": 300 },
+        "concurrency": { "type": "string", "enum": ["sequential", "parallel", "queue"], "default": "sequential" },
+        "maxConcurrent": { "type": "integer", "minimum": 1, "default": 1 },
+        "idempotencyKey": { "type": "string" },
+        "autoRetry": { "type": "boolean", "default": false },
+        "maxWorkflowRetries": { "type": "integer", "minimum": 0, "default": 3 },
+        "deadLetterQueue": { "type": "boolean", "default": true },
+        "metrics": { "type": "boolean", "default": true }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "zoom": { "type": "number", "minimum": 0.1, "maximum": 5, "default": 1.0 },
+        "gridSnap": { "type": "boolean", "default": true },
+        "gridSize": { "type": "integer", "minimum": 10, "default": 20 },
+        "miniMap": { "type": "boolean", "default": true },
+        "zoomControls": { "type": "boolean", "default": true },
+        "nodesPanelLeft": { "type": "boolean", "default": true },
+        "theme": { "type": "string", "enum": ["light", "dark", "auto"], "default": "auto" }
+      }
+    }
+  },
+  "$defs": {
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      }
+    }
+  }
+}

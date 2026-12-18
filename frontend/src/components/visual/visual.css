@@ -1,0 +1,131 @@
+/* Fase 1 Visual-First: Kanban + Pipeline Builder */
+
+.kanban-board {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding: 8px 2px 16px;
+}
+
+.kanban-column {
+  min-width: 270px;
+  max-width: 270px;
+  background: #f3f4f6;
+  border-radius: 12px;
+  padding: 10px;
+  border-top: 4px solid var(--stage-color, #6b7280);
+}
+
+[data-theme='dark'] .kanban-column { background: #1f2937; }
+.kanban-column--over { outline: 2px dashed var(--stage-color, #6b7280); outline-offset: -4px; }
+
+.kanban-column__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.kanban-column__header h3 { font-size: 15px; margin: 0; flex: 1; }
+.kanban-column__dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--stage-color, #6b7280);
+}
+.kanban-column__count {
+  font-size: 12px; background: #e5e7eb; border-radius: 999px; padding: 2px 8px;
+}
+[data-theme='dark'] .kanban-column__count { background: #374151; }
+.kanban-column__wip { color: #b45309; font-size: 12px; margin: 0 0 8px; }
+.kanban-column__empty { color: #9ca3af; font-size: 13px; text-align: center; padding: 12px 0; }
+.kanban-column__body { display: flex; flex-direction: column; gap: 10px; min-height: 60px; }
+
+.kanban-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: grab;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  touch-action: none;
+}
+[data-theme='dark'] .kanban-card { background: #111827; border-color: #374151; }
+.kanban-card:active { cursor: grabbing; }
+.kanban-card--dragging { opacity: 0.45; }
+.kanban-card--overlay { box-shadow: 0 12px 24px rgba(16, 24, 40, 0.25); cursor: grabbing; }
+.kanban-card__title { font-weight: 600; font-size: 14px; }
+.kanban-card__sub { color: #6b7280; font-weight: 400; }
+.kanban-card__fields { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.kanban-card__field {
+  font-size: 12px; background: #eef2ff; color: #3730a3;
+  border-radius: 6px; padding: 2px 7px;
+}
+[data-theme='dark'] .kanban-card__field { background: #312e81; color: #e0e7ff; }
+
+.kanban-empty-config { color: #6b7280; padding: 24px; text-align: center; }
+
+.builder-layout { display: flex; gap: 16px; align-items: stretch; }
+.builder-canvas { flex: 1; height: 560px; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; position: relative; }
+.builder-hint { position: absolute; left: 12px; bottom: 8px; margin: 0; font-size: 12px; color: #6b7280; pointer-events: none; }
+
+.builder-panel {
+  width: 300px; flex-shrink: 0; overflow-y: auto; max-height: 620px;
+  border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px;
+}
+[data-theme='dark'] .builder-panel { border-color: #374151; }
+.builder-panel h3 { font-size: 15px; margin: 12px 0 8px; }
+.builder-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.builder-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.builder-form input[type='text'], .builder-form input:not([type]) {
+  padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 8px; font-weight: 400;
+}
+.builder-form input[type='number'] {
+  padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 8px; font-weight: 400;
+}
+.builder-form input[type='color'] { width: 56px; height: 34px; padding: 0; border: none; background: none; }
+.builder-check { flex-direction: row !important; align-items: center; gap: 8px !important; font-weight: 400 !important; }
+.builder-transitions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.builder-transitions li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+.btn-sm { padding: 3px 9px !important; font-size: 12px !important; }
+
+.pipeline-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.pipeline-toolbar h1 { font-size: 22px; margin: 0; flex: 1; }
+.pipeline-dirty { color: #b45309; font-weight: 600; font-size: 13px; }
+
+.pipeline-modal-backdrop {
+  position: fixed; inset: 0; background: rgba(17, 24, 39, 0.5);
+  display: flex; align-items: center; justify-content: center; z-index: 1000;
+}
+.pipeline-modal {
+  background: #fff; border-radius: 14px; padding: 22px; width: min(440px, 92vw);
+  display: flex; flex-direction: column; gap: 12px;
+}
+[data-theme='dark'] .pipeline-modal { background: #111827; }
+.pipeline-modal h2 { margin: 0; font-size: 18px; }
+.pipeline-modal label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.pipeline-modal input {
+  padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-weight: 400;
+}
+.pipeline-modal__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.pipeline-modal__error { color: #b91c1c; font-size: 13px; margin: 0; }
+
+/* Botones (en el resto de la app viven en Terrenos.css; aquí van mínimos) */
+.btn-primary {
+  background: #2563eb; color: #fff; border: none; border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; font-weight: 600; text-decoration: none;
+  display: inline-block;
+}
+.btn-primary:hover { background: #1d4ed8; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary {
+  background: transparent; color: inherit; border: 1px solid #9ca3af; border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; font-weight: 600; text-decoration: none;
+  display: inline-block;
+}
+.btn-secondary:hover { border-color: #6b7280; }
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-danger {
+  background: #dc2626; color: #fff; border: none; border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; font-weight: 600;
+}
+.btn-danger:hover { background: #b91c1c; }

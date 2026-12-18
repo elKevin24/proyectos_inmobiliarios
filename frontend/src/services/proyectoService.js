@@ -31,6 +31,12 @@ const proyectoService = {
     return response.data;
   },
 
+  // Obtener plano interactivo de un proyecto (imagen + terrenos con coordenadas + config visual)
+  getPlanoInteractivo: async (id) => {
+    const response = await api.get(`/proyectos/${id}/plano-interactivo`);
+    return response.data;
+  },
+
   // Obtener estadísticas de un proyecto
   getEstadisticas: async (id) => {
     const response = await api.get(`/reportes/proyectos/${id}`);

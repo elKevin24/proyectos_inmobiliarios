@@ -120,6 +120,15 @@ app:
     allow-credentials: true
     max-age: 3600
 
+  # Visual Builders Feature Flags
+  visual-builders:
+    enabled: ${VISUAL_BUILDERS_ENABLED:true}
+    pipeline-builder: ${VISUAL_BUILDERS_PIPELINE:true}
+    plano-editor: ${VISUAL_BUILDERS_PLANO:true}
+    dashboard-builder: ${VISUAL_BUILDERS_DASHBOARD:true}
+    form-builder: ${VISUAL_BUILDERS_FORM:true}
+    workflow-builder: ${VISUAL_BUILDERS_WORKFLOW:true}
+
 # Logging
 logging:
   level:
@@ -158,6 +167,11 @@ file:
       - dxf
       - doc
       - docx
+
+# CV Engine
+cv-engine:
+  url: ${CV_ENGINE_URL:http://localhost:8000}
+  timeout: ${CV_ENGINE_TIMEOUT:300000} # 5 minutos
 
 ---
 # Perfil de desarrollo

@@ -75,7 +75,42 @@ Funcionalidades fuera del alcance del MVP actual, planificadas para la comercial
 
 ---
 
-## Notas Arquitectónicas Clave
+## 🤖 **NUEVA DIRECCIÓN ESTRATÉGICA: AI-AGENT-FIRST ARCHITECTURE**
+
+> **Documentos maestros:**
+> - [`VISUAL_FIRST_PLAN.md`](./VISUAL_FIRST_PLAN.md) — Arquitectura Visual-First (Builders + Runtime)
+> - [`AI_AGENT_INFRASTRUCTURE_PLAN.md`](./AI_AGENT_INFRASTRUCTURE_PLAN.md) — Infraestructura para Agentes IA (NUEVO)
+> - [`AUDIT_LOG_SQLITE_PLAN.md`](./AUDIT_LOG_SQLITE_PLAN.md) — Migración Auditoría a SQLite (NUEVO)
+
+### Resumen de Cambios Arquitectónicos Mayores (v2.x)
+
+| Área | Actual (v1.7) | Objetivo (v2.x) | Documento |
+|------|---------------|-----------------|-----------|
+| **UI/UX** | CRUD tradicional | **Visual Builders** (Pipeline, Plano, Dashboard, Form, Workflow) | `VISUAL_FIRST_PLAN.md` |
+| **Auditoría** | 3 tablas PostgreSQL (`audit_log_*`) | **SQLite por tenant** (`/var/audit-logs/{tenant}/audit_YYYY_MM.db`) | `AUDIT_LOG_SQLITE_PLAN.md` |
+| **Infra Agentes** | No existe | **MCP Servers, File-based events, Correlation IDs, Replay** | `AI_AGENT_INFRASTRUCTURE_PLAN.md` |
+| **Contrato Datos** | OpenAPI 3.0 | **OpenAPI + Zod + JSON Schema + Protobuf** (source of truth) | `VISUAL_FIRST_PLAN.md` |
+| **Observabilidad** | Logs JSON + Prometheus | **Structured Events + SQLite + DuckDB + Parquet** para agentes | `AI_AGENT_INFRASTRUCTURE_PLAN.md` |
+
+### Fases v2.x (20 semanas / 5 meses)
+
+| Fase | Entregable | Valor para Agentes IA |
+|------|------------|----------------------|
+| **0** | **Audit Log SQLite Migration** | Agents leen/escriben auditoría sin tocar PostgreSQL |
+| **1** | **AI Agent Infrastructure** | MCP servers, event bus, correlation IDs, deterministic replay |
+| **2** | **Visual Builders (Pipeline + Kanban)** | Agents generan/modifican pipelines via API + validan con Zod |
+| **3** | **Visual Builders (Plano + Dashboard)** | Agents configuran mapas y dashboards via JSON schemas |
+| **4** | **Form/Entity + Workflow Builders** | Agents crean entidades dinámicas y automatizaciones |
+| **5** | **Agent-Native APIs** | `/api/v1/agents/*` endpoints optimizados para LLM function calling |
+
+---
+
+## Notas Arquitectónicas Clave (Actualizadas)
+
 - **Multi-tenancy:** Validar siempre `tenant_id` mediante `TenantContext.getTenantId()` / `ExecutionContextPort` en todos los servicios y repositorios.
 - **Soft Delete:** Nunca eliminar físicamente; usar siempre `deleted = true` (`@SQLRestriction("deleted = false")`) y `deleted_at`.
 - **Inmutabilidad de Migraciones:** No modificar `V1` a `V12`; cualquier cambio de esquema requiere una nueva migración `V13+`.
+- **🆕 Auditoría:** **Fuera de PostgreSQL**. SQLite por tenant en `/var/audit-logs/{tenant_id}/`. Rotación mensual. Agentes acceden via MCP/file.
+- **🆕 Correlation ID:** Obligatorio en **todo request** (header `X-Correlation-ID` o generado). Propaga a logs, auditoría, CV Engine, webhooks.
+- **🆕 AI-Agent Contracts:** Zod schemas = source of truth. OpenAPI generado desde Zod. Types TS/Java/Python generados en CI.
+- **🆕 File-Based over RPC:** Para datos de alto volumen/solo append (auditoría, eventos, métricas) → archivos locales (SQLite, JSONL, Parquet).

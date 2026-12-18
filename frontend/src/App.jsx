@@ -40,6 +40,10 @@ import PagosList from './pages/PagosList';
 import FasesList from './pages/FasesList';
 import FaseForm from './pages/FaseForm';
 import AuditoriaPage from './pages/AuditoriaPage';
+import PipelineKanbanPage from './pages/PipelineKanbanPage';
+import PipelineBuilderPage from './pages/PipelineBuilderPage';
+import PlanoEditorPage from './pages/PlanoEditorPage';
+import DashboardBuilderPage from './pages/DashboardBuilderPage';
 
 import { Toaster } from 'react-hot-toast';
 import './App.css';
@@ -81,6 +85,7 @@ function App() {
           <Route path="proyectos/:id" element={<ProyectoDetail />} />
           <Route path="proyectos/:id/editar" element={<ProyectoForm />} />
           <Route path="proyectos/:id/plano" element={<ProyectoPlano />} />
+          <Route path="proyectos/:id/plano/editor" element={<PlanoEditorPage />} />
           <Route path="proyectos/:id/validar-plano" element={<PlanoValidatorPage />} />
 
           {/* Terrenos */}
@@ -127,6 +132,13 @@ function App() {
 
           {/* Auditoría */}
           <Route path="auditoria" element={<AuditoriaPage />} />
+
+          {/* Visual-First Fase 1: Pipeline Kanban + Builder */}
+          <Route path="pipeline" element={<PipelineKanbanPage />} />
+          <Route path="pipeline/builder" element={<PipelineBuilderPage />} />
+
+          {/* Visual-First Fase 3: Dashboard Builder */}
+          <Route path="dashboard/builder" element={<DashboardBuilderPage />} />
         </Route>
 
         {/* Redirect any unknown route to home */}

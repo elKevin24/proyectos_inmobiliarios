@@ -12,7 +12,10 @@ import {
   FaCalculator,
   FaShieldAlt,
   FaSun,
-  FaMoon
+  FaMoon,
+  FaColumns,
+  FaProjectDiagram,
+  FaChartBar
 } from 'react-icons/fa';
 import useAuthStore from '../store/authStore';
 import useThemeStore from '../store/themeStore';
@@ -100,6 +103,21 @@ function Layout() {
           <li>
             <NavLink to="/auditoria" data-testid="nav-auditoria">
               <FaShieldAlt /> <span>Auditoría</span>
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/pipeline" data-testid="nav-pipeline">
+              <FaColumns /> <span>Pipeline Kanban</span>
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/pipeline/builder" data-testid="nav-pipeline-builder">
+              <FaProjectDiagram /> <span>Pipeline Builder</span>
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/dashboard/builder" data-testid="nav-dashboard-builder">
+              <FaChartBar /> <span>Dashboard Builder</span>
             </NavLink>
           </li>
         </ul>

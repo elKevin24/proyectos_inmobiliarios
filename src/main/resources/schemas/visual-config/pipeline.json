@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://inmobiliaria.com/schemas/visual-config/pipeline.json",
+  "title": "Pipeline Visual Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "stages"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "order"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+          "name": { "type": "string", "maxLength": 50 },
+          "order": { "type": "integer", "minimum": 0 },
+          "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "default": "#6B7280" },
+          "icon": { "type": "string" },
+          "description": { "type": "string" },
+          "wipLimit": { "type": "integer", "minimum": 0 },
+          "entryActions": { "$ref": "#/$defs/actionArray" },
+          "exitActions": { "$ref": "#/$defs/actionArray" },
+          "entryRules": { "$ref": "#/$defs/ruleArray" },
+          "exitRules": { "$ref": "#/$defs/ruleArray" },
+          "requiredFields": { "type": "array", "items": { "type": "string" } },
+          "isFinal": { "type": "boolean", "default": false },
+          "isInitial": { "type": "boolean", "default": false }
+        }
+      },
+      "uniqueItems": true
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "fromStage", "toStage"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "fromStage": { "type": "string" },
+          "toStage": { "type": "string" },
+          "label": { "type": "string" },
+          "icon": { "type": "string" },
+          "actions": { "$ref": "#/$defs/actionArray" },
+          "conditions": { "$ref": "#/$defs/ruleArray" },
+          "requiresConfirmation": { "type": "boolean", "default": false },
+          "confirmationMessage": { "type": "string" },
+          "style": { "type": "string", "enum": ["solid", "dashed", "dotted"], "default": "solid" }
+        }
+      }
+    },
+    "globalActions": { "$ref": "#/$defs/actionArray" },
+    "uiConfig": { "$ref": "#/$defs/uiConfig" },
+    "globalRules": { "type": "object" }
+  },
+  "$defs": {
+    "actionArray": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "id"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string", "enum": ["NOTIFY", "CREATE_TASK", "WEBHOOK", "UPDATE_FIELD", "CREATE_RECORD", "CALL_API", "RUN_WORKFLOW"] },
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "params": { "type": "object" },
+          "conditions": { "type": "object" },
+          "order": { "type": "integer", "default": 0 },
+          "blocking": { "type": "boolean", "default": true },
+          "retryable": { "type": "boolean", "default": false },
+          "maxRetries": { "type": "integer", "default": 3 }
+        }
+      }
+    },
+    "ruleArray": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "expression"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "expression": { "type": "object" },
+          "errorMessage": { "type": "string" },
+          "severity": { "type": "string", "enum": ["ERROR", "WARNING", "INFO"], "default": "ERROR" }
+        }
+      }
+    },
+    "uiConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "showCardCount": { "type": "boolean", "default": true },
+        "showAssignee": { "type": "boolean", "default": true },
+        "cardFields": { "type": "array", "items": { "type": "string" } },
+        "detailFields": { "type": "array", "items": { "type": "string" } },
+        "groupBy": { "type": "string" },
+        "dragDropEnabled": { "type": "boolean", "default": true },
+        "autoScroll": { "type": "boolean", "default": true },
+        "animations": { "type": "boolean", "default": true },
+        "theme": { "type": "string", "enum": ["default", "dark", "high-contrast"], "default": "default" }
+      }
+    }
+  }
+}

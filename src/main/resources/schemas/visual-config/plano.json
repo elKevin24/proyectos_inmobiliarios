@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://inmobiliaria.com/schemas/visual-config/plano.json",
+  "title": "Plano Visual Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "layers"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1, "default": 1 },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+          "name": { "type": "string", "maxLength": 50 },
+          "type": { "type": "string", "enum": ["polygon", "polyline", "point", "image", "grid"] },
+          "order": { "type": "integer", "default": 0 },
+          "visible": { "type": "boolean", "default": true },
+          "locked": { "type": "boolean", "default": false },
+          "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0 },
+          "defaultColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "lineStyle": { "type": "string", "enum": ["solid", "dashed", "dotted"], "default": "solid" },
+          "lineWidth": { "type": "integer", "minimum": 1, "default": 2 },
+          "showLabels": { "type": "boolean", "default": true },
+          "labelTemplate": { "type": "string" },
+          "editableFields": { "type": "array", "items": { "type": "string" } },
+          "dataSource": { "type": "string", "enum": ["terrenos", "areas_comunes", "vias", "equipamiento", "custom"], "default": "custom" },
+          "defaultFilter": { "type": "string" }
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "polygon": { "type": "boolean", "default": true },
+        "rectangle": { "type": "boolean", "default": true },
+        "circle": { "type": "boolean", "default": false },
+        "marker": { "type": "boolean", "default": true },
+        "text": { "type": "boolean", "default": false },
+        "measure": { "type": "boolean", "default": true },
+        "editVertices": { "type": "boolean", "default": true },
+        "rotate": { "type": "boolean", "default": false },
+        "scale": { "type": "boolean", "default": false },
+        "defaultTool": { "type": "string", "default": "polygon" },
+        "shortcuts": { "type": "object" }
+      }
+    },
+    "snap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vertices": { "type": "boolean", "default": true },
+        "edges": { "type": "boolean", "default": true },
+        "grid": { "type": "boolean", "default": false },
+        "guides": { "type": "boolean", "default": true },
+        "tolerance": { "type": "integer", "minimum": 1, "default": 10 },
+        "showIndicator": { "type": "boolean", "default": true }
+      }
+    },
+    "stateStyles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "strokeColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "fillOpacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6 },
+          "strokeOpacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0 },
+          "strokeWidth": { "type": "integer", "minimum": 1, "default": 2 },
+          "strokeStyle": { "type": "string", "enum": ["solid", "dashed", "dotted"], "default": "solid" },
+          "showLabel": { "type": "boolean", "default": true },
+          "labelColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "labelFontSize": { "type": "integer", "minimum": 8, "maximum": 24 },
+          "icon": { "type": "string" }
+        }
+      }
+    },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "visible": { "type": "boolean", "default": false },
+        "cellSize": { "type": "integer", "minimum": 10, "default": 50 },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "default": "#E5E7EB" },
+        "lineWidth": { "type": "integer", "minimum": 1, "default": 1 },
+        "forcedSnap": { "type": "boolean", "default": false }
+      }
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "zoom": { "type": "integer", "minimum": 0, "maximum": 20, "default": 16 },
+        "bounds": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    }
+  }
+}

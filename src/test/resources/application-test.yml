@@ -50,6 +50,14 @@ app:
     allow-credentials: true
     max-age: 3600
 
+  visual-builders:
+    enabled: true
+    pipeline-builder: true
+    plano-editor: true
+    dashboard-builder: true
+    form-builder: true
+    workflow-builder: true
+
 logging:
   level:
     root: WARN

@@ -1,36 +1,92 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FaArrowLeft, FaRobot } from 'react-icons/fa';
+import { FaArrowLeft, FaRobot, FaPencilAlt } from 'react-icons/fa';
 import useProyectoStore from '../store/proyectoStore';
 import useTerrenoStore from '../store/terrenoStore';
+import proyectoService from '../services/proyectoService';
 import PlanoViewer from '../components/PlanoViewer';
 import '../styles/Proyectos.css';
+import '../components/visual/planoEditor.css';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
+
+function resolvePlanoUrl(planoUrl) {
+  if (!planoUrl) return null;
+  if (planoUrl.startsWith('http')) return planoUrl;
+  try {
+    return new URL(API_BASE).origin + planoUrl;
+  } catch {
+    return planoUrl;
+  }
+}
 
 function ProyectoPlano() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { selectedProyecto, fetchProyectoById, isLoading } = useProyectoStore();
-  const { terrenos, fetchTerrenos } = useTerrenoStore();
-  const [selectedTerreno, setSelectedTerreno] = useState(null);
+  const { fetchTerrenos } = useTerrenoStore();
 
-  const loadData = async () => {
-    try {
-      await fetchProyectoById(id);
-      await fetchTerrenos({ proyectoId: id });
-    } catch (error) {
-      console.error('Error loading data:', error);
-    }
-  };
+  const [planoData, setPlanoData] = useState(null); // { imageUrl, terrenos, config } vía plano-interactivo
+  const [fallbackTerrenos, setFallbackTerrenos] = useState([]);
+  const [selectedTerreno, setSelectedTerreno] = useState(null);
+  const [estadoFilter, setEstadoFilter] = useState('TODOS');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
-    loadData();
-  }, [id]);
+    let cancelled = false;
+    (async () => {
+      try {
+        await fetchProyectoById(id);
+      } catch (error) {
+        console.error('Error loading proyecto:', error);
+      }
+      try {
+        // Fuente correcta Fase 2: plano-interactivo trae coordenadas + config visual
+        const data = await proyectoService.getPlanoInteractivo(id);
+        if (cancelled) return;
+        setPlanoData({
+          imageUrl: resolvePlanoUrl(data.planoUrl),
+          terrenos: data.terrenos || [],
+          config: data.visualConfig || null,
+        });
+      } catch (error) {
+        // Fallback al flujo histórico (store de terrenos + imagen del proyecto)
+        console.warn('Plano interactivo no disponible, usando flujo legacy:', error);
+        try {
+          const terrenos = await fetchTerrenos({ proyectoId: id });
+          if (!cancelled) setFallbackTerrenos(Array.isArray(terrenos) ? terrenos : []);
+        } catch (e) {
+          console.error('Error loading terrenos:', e);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [id, fetchProyectoById, fetchTerrenos]);
+
+  const terrenos = planoData ? planoData.terrenos : fallbackTerrenos;
+  const imageUrl = planoData ? planoData.imageUrl : selectedProyecto?.archivoPlanoUrl;
+  const config = planoData?.config || null;
+
+  const estadosDisponibles = useMemo(
+    () => ['TODOS', ...new Set(terrenos.map((t) => t.estado).filter(Boolean))],
+    [terrenos],
+  );
+
+  const filteredTerrenos = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return terrenos.filter((t) => {
+      if (estadoFilter !== 'TODOS' && t.estado !== estadoFilter) return false;
+      if (!q) return true;
+      const haystack = `${t.numeroLote || t.numero || ''} ${t.manzana || ''}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [terrenos, estadoFilter, search]);
 
   const handleTerrenoClick = (terreno) => {
     setSelectedTerreno(terreno);
   };
 
-  if (isLoading) {
+  if (isLoading && !selectedProyecto) {
     return (
       <div className="proyectos-container">
         <p>Cargando...</p>
@@ -58,6 +114,12 @@ function ProyectoPlano() {
         </div>
         <div className="page-actions">
           <button
+            onClick={() => navigate(`/proyectos/${id}/plano/editor`)}
+            className="btn btn-secondary"
+          >
+            <FaPencilAlt /> Editor de Plano
+          </button>
+          <button
             onClick={() => navigate(`/proyectos/${id}/validar-plano`)}
             className="btn btn-primary"
           >
@@ -66,12 +128,33 @@ function ProyectoPlano() {
         </div>
       </div>
 
+      <div className="plano-filters">
+        {estadosDisponibles.map((estado) => (
+          <button
+            key={estado}
+            type="button"
+            className={`chip${estadoFilter === estado ? ' is-active' : ''}`}
+            onClick={() => setEstadoFilter(estado)}
+          >
+            {estado === 'TODOS' ? 'Todos' : estado.charAt(0) + estado.slice(1).toLowerCase()}
+          </button>
+        ))}
+        <input
+          type="search"
+          className="search-input"
+          placeholder="Buscar lote o manzana…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
       <div className="plano-container">
         <div className="plano-main">
-          {selectedProyecto.archivoPlanoUrl ? (
+          {imageUrl ? (
             <PlanoViewer
-              imageUrl={selectedProyecto.archivoPlanoUrl}
-              terrenos={terrenos}
+              imageUrl={imageUrl}
+              terrenos={filteredTerrenos}
+              config={config}
               onTerrenoClick={handleTerrenoClick}
             />
           ) : (
@@ -101,15 +184,15 @@ function ProyectoPlano() {
             <div className="detail-grid">
               <div className="detail-item">
                 <span className="detail-label">Numero:</span>
-                <span className="detail-value">{selectedTerreno.numero}</span>
+                <span className="detail-value">{selectedTerreno.numeroLote || selectedTerreno.numero}</span>
               </div>
               <div className="detail-item">
-                <span className="detail-label">Nombre:</span>
-                <span className="detail-value">{selectedTerreno.nombre || 'N/A'}</span>
+                <span className="detail-label">Manzana:</span>
+                <span className="detail-value">{selectedTerreno.manzana || 'N/A'}</span>
               </div>
               <div className="detail-item">
                 <span className="detail-label">Estado:</span>
-                <span className={`badge badge-${selectedTerreno.estado.toLowerCase()}`}>
+                <span className={`badge badge-${(selectedTerreno.estado || '').toLowerCase()}`}>
                   {selectedTerreno.estado}
                 </span>
               </div>
@@ -117,16 +200,18 @@ function ProyectoPlano() {
                 <span className="detail-label">Area:</span>
                 <span className="detail-value">{selectedTerreno.area} m2</span>
               </div>
-              <div className="detail-item">
-                <span className="detail-label">Precio Base:</span>
-                <span className="detail-value">
-                  ${Number(selectedTerreno.precioBase).toLocaleString('es-MX')}
-                </span>
-              </div>
+              {selectedTerreno.precioBase != null && (
+                <div className="detail-item">
+                  <span className="detail-label">Precio Base:</span>
+                  <span className="detail-value">
+                    ${Number(selectedTerreno.precioBase).toLocaleString('es-MX')}
+                  </span>
+                </div>
+              )}
               <div className="detail-item">
                 <span className="detail-label">Precio Final:</span>
                 <span className="detail-value precio-final">
-                  ${Number(selectedTerreno.precioFinal).toLocaleString('es-MX')}
+                  ${Number(selectedTerreno.precioFinal || 0).toLocaleString('es-MX')}
                 </span>
               </div>
             </div>

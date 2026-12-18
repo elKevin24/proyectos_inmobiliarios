@@ -5,8 +5,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inmobiliaria.terrenos.application.dto.plano.CoordenadasPlano;
 import com.inmobiliaria.terrenos.application.dto.plano.PlanoInteractivoResponse;
 import com.inmobiliaria.terrenos.application.dto.plano.TerrenoVisualizacionResponse;
+import com.inmobiliaria.terrenos.application.dto.visual.PlanoRenderData;
+import com.inmobiliaria.terrenos.application.dto.visual.PlanoVisualConfig;
 import com.inmobiliaria.terrenos.application.port.in.PlanoInteractivoUseCase;
 import com.inmobiliaria.terrenos.application.port.out.ExecutionContextPort;
+import com.inmobiliaria.terrenos.application.port.out.VisualConfigRepositoryPort;
+import com.inmobiliaria.terrenos.application.service.visual.PlanoDefaultTemplate;
+import com.inmobiliaria.terrenos.application.service.visual.PlanoEngine;
 import com.inmobiliaria.terrenos.domain.entity.Archivo;
 import com.inmobiliaria.terrenos.domain.entity.Fase;
 import com.inmobiliaria.terrenos.domain.entity.Proyecto;
@@ -45,6 +50,8 @@ public class PlanoService implements PlanoInteractivoUseCase {
     private final FaseRepository faseRepository;
     private final ObjectMapper objectMapper;
     private final ExecutionContextPort executionContextPort;
+    private final VisualConfigRepositoryPort visualConfigRepositoryPort;
+    private final PlanoEngine planoEngine;
 
     private Long getTenantId() {
         return executionContextPort.requireTenantId();
@@ -96,6 +103,11 @@ public class PlanoService implements PlanoInteractivoUseCase {
                 .map(terreno -> mapearTerrenoAVisualizacion(terreno, fasesMap))
                 .collect(Collectors.toList());
 
+        // Fase 2: estilos desde la configuración visual del proyecto
+        // (persistida o plantilla por defecto, sin persistir en lectura)
+        PlanoVisualConfig visualConfig = resolverPlanoConfig(tenantId, proyectoId);
+        aplicarEstilosDelConfig(visualConfig, terrenosVisualizacion);
+
         // Calcular estadísticas
         long totalTerrenos = terrenos.size();
         long terrenosConCoordenadas = terrenos.stream()
@@ -127,6 +139,7 @@ public class PlanoService implements PlanoInteractivoUseCase {
                 .terrenosVendidos((int) terrenosVendidos)
                 .terrenosConCoordenadas((int) terrenosConCoordenadas)
                 .terrenosSinCoordenadas((int) terrenosSinCoordenadas)
+                .visualConfig(visualConfig)
                 .build();
     }
 
@@ -164,5 +177,50 @@ public class PlanoService implements PlanoInteractivoUseCase {
         response.setEstadoAndColor(terreno.getEstado());
 
         return response;
+    }
+
+    /**
+     * Config activa PLANO del proyecto o, si el tenant aún no la creó, la
+     * plantilla por defecto (sin persistir: se guarda al editar en el builder).
+     */
+    private PlanoVisualConfig resolverPlanoConfig(Long tenantId, Long proyectoId) {
+        return visualConfigRepositoryPort
+                .findActiveByTenantIdAndConfigTypeAndConfigKey(
+                        tenantId, PlanoDefaultTemplate.TYPE_PLANO, PlanoDefaultTemplate.configKeyForProyecto(proyectoId))
+                .map(entity -> {
+                    try {
+                        return objectMapper.readValue(entity.getConfigJson(), PlanoVisualConfig.class);
+                    } catch (JsonProcessingException e) {
+                        log.warn("Config PLANO ilegible para proyecto {}, usando plantilla: {}", proyectoId, e.getMessage());
+                        return PlanoDefaultTemplate.defaultPlano();
+                    }
+                })
+                .orElseGet(PlanoDefaultTemplate::defaultPlano);
+    }
+
+    /** Sobreescribe colorHex con el fillColor resuelto por PlanoEngine según la config. */
+    private void aplicarEstilosDelConfig(PlanoVisualConfig visualConfig,
+                                         List<TerrenoVisualizacionResponse> terrenosVisualizacion) {
+        PlanoRenderData renderData = planoEngine.render(visualConfig, terrenosVisualizacion);
+        if (renderData == null || renderData.getLayers() == null) {
+            return;
+        }
+        Map<Long, String> colorPorTerreno = new HashMap<>();
+        for (PlanoRenderData.Layer layer : renderData.getLayers()) {
+            if (layer.getFeatures() == null) {
+                continue;
+            }
+            for (PlanoRenderData.Feature feature : layer.getFeatures()) {
+                if (feature.getTerrenoId() != null && feature.getFillColor() != null) {
+                    colorPorTerreno.put(feature.getTerrenoId(), feature.getFillColor());
+                }
+            }
+        }
+        terrenosVisualizacion.forEach(t -> {
+            String color = colorPorTerreno.get(t.getId());
+            if (color != null) {
+                t.setColorHex(color);
+            }
+        });
     }
 }
